@@ -464,6 +464,7 @@ var M = null, V = null, lastLine = null, hiVoice = null, enVoice = null;
 function $(id){ return document.getElementById(id); }
 function tn(idx, lang){ var t = TEAMS[idx]; return (lang === 'en') ? t.en : t.hi; }
 function pn(teamIdx, pIdx, lang){ var p = TEAMS[teamIdx].p[pIdx]; if (!p) return '-'; return (lang === 'en') ? p[1] : p[0]; }
+function cap(x){ x=String(x); return x.charAt(0).toUpperCase()+x.slice(1); }
 function nw(n, lang){ var a = STR[lang].nums; return (n >= 0 && n < a.length) ? a[n] : String(n); }
 function otherSide(s){ return (s === 'a') ? 'b' : 'a'; }
 function teamOf(side){ return (side === 'a') ? V.aTeam : V.bTeam; }
@@ -648,8 +649,8 @@ function announceBall(ev){
     rom = fmt(TP.rom.batBall, { opp:tn(oppIdx,'en'), c:nw(ev.bowlPick,'rom'), u:nw(ev.batterPick,'rom'),
          res:(ev.wicket ? TP.rom.outMe : fmt(TP.rom.runGot,{u:nw(ev.batterPick,'rom')})),
          runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls });
-    en = fmt(TP.en.batBall, { opp:tn(oppIdx,'en'), c:nw(ev.bowlPick,'en'), u:nw(ev.batterPick,'en'),
-         res:(ev.wicket ? TP.en.outMe : fmt(TP.en.runGot,{u:nw(ev.batterPick,'en')})),
+    en = fmt(TP.en.batBall, { opp:tn(oppIdx,'en'), c:ev.bowlPick, u:ev.batterPick,
+         res:(ev.wicket ? TP.en.outMe : fmt(TP.en.runGot,{u:cap(nw(ev.batterPick,'en'))})),
          runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls });
     if (ev.wicket && ev.card) {
       var nmHi = pn(ev.batTeam, ev.card.idx, 'hi'), nmEn = pn(ev.batTeam, ev.card.idx, 'en');
@@ -676,8 +677,8 @@ function announceBall(ev){
     rom = fmt(TP.rom.bowlBall, { opp:tn(oppIdx,'en'), c:nw(ev.batterPick,'rom'), u:nw(ev.bowlPick,'rom'),
          res:(ev.wicket ? TP.rom.outOpp : fmt(TP.rom.runOpp,{opp:tn(oppIdx,'en'), c:nw(ev.batterPick,'rom')})),
          runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls, needLine:needLineRom });
-    en = fmt(TP.en.bowlBall, { opp:tn(oppIdx,'en'), c:nw(ev.batterPick,'en'), u:nw(ev.bowlPick,'en'),
-         res:(ev.wicket ? TP.en.outOpp : fmt(TP.en.runOpp,{opp:tn(oppIdx,'en'), c:nw(ev.batterPick,'en')})),
+    en = fmt(TP.en.bowlBall, { opp:tn(oppIdx,'en'), c:ev.batterPick, u:ev.bowlPick,
+         res:(ev.wicket ? TP.en.outOpp : fmt(TP.en.runOpp,{opp:tn(oppIdx,'en'), c:ev.batterPick})),
          runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls, needLine:needLineEn });
     if (ev.wicket && ev.card && ev.nextStriker !== null && ev.nextStriker !== undefined) {
       hi += ' ' + fmt(TP.hi.batterOut, { name:pn(ev.batTeam, ev.card.idx, 'hi'), runs:ev.card.runs, balls:ev.card.balls, next:pn(ev.batTeam, ev.nextStriker, 'hi') });
