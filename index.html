@@ -90,6 +90,7 @@
 <header id="topbar" hidden>
   <button id="back" aria-label="पीछे जाओ">&#8592;</button>
   <button id="whoami" class="who"><b id="pname">खिलाड़ी</b><span id="plevel">लेवल 1</span></button>
+  <button id="sound" aria-label="Sound on">&#128266;</button>
   <button id="lang">भाषा</button>
 </header>
 
@@ -467,6 +468,83 @@ function nw(n, lang){ var a = STR[lang].nums; return (n >= 0 && n < a.length) ? 
 function otherSide(s){ return (s === 'a') ? 'b' : 'a'; }
 function teamOf(side){ return (side === 'a') ? V.aTeam : V.bTeam; }
 
+
+// ===== sound effects (Web Audio, sab kuch generate hota hai, koi file nahi) =====
+var AC = null, soundOn = true, noiseBuf = null;
+function ac(){
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+  } catch(e){ AC = null; }
+  return AC;
+}
+function noise(c, dur){
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate * 1.2, c.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i=0;i<d.length;i++) d[i] = Math.random() * 2 - 1;
+  }
+  var src = c.createBufferSource(); src.buffer = noiseBuf;
+  var g = c.createGain(); src.connect(g); g.connect(c.destination);
+  g.gain.value = 0.0001;
+  return { src:src, g:g };
+}
+function tone(c, freq, dur, type, vol, delay, slideTo){
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime + (delay||0) + dur);
+  g.gain.value = 0.0001;
+  o.connect(g); g.connect(c.destination);
+  var t0 = c.currentTime + (delay || 0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.25, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function crack(c, vol){
+  var n = noise(c);
+  var t0 = c.currentTime;
+  n.g.gain.setValueAtTime(0.0001, t0);
+  n.g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
+  n.g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+  n.src.start(t0); n.src.stop(t0 + 0.1);
+  tone(c, 900, 0.05, 'square', vol * 0.5, 0);
+}
+function cheer(c, dur, vol){
+  var n = noise(c), t0 = c.currentTime;
+  var f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.8;
+  n.src.disconnect(); n.src.connect(f); f.connect(n.g);
+  n.g.gain.setValueAtTime(0.0001, t0);
+  n.g.gain.linearRampToValueAtTime(vol, t0 + 0.08);
+  n.g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+  n.src.start(t0); n.src.stop(t0 + dur + 0.05);
+}
+function sfx(kind){
+  if (!soundOn) return;
+  var c = ac(); if (!c) return;
+  try {
+    if (kind === 'six') { crack(c, 0.5); cheer(c, 0.8, 0.22); }
+    else if (kind === 'four') { crack(c, 0.42); cheer(c, 0.35, 0.12); }
+    else if (kind === 'run1') { tone(c, 320, 0.07, 'triangle', 0.22); }
+    else if (kind === 'run2') { tone(c, 400, 0.07, 'triangle', 0.22); }
+    else if (kind === 'run3') { tone(c, 480, 0.07, 'triangle', 0.22); }
+    else if (kind === 'run5') { tone(c, 620, 0.08, 'triangle', 0.22); }
+    else if (kind === 'wicket') {
+      tone(c, 180, 0.09, 'square', 0.35); tone(c, 140, 0.12, 'square', 0.3, 0.07);
+      cheer(c, 0.25, 0.08);
+      var n = noise(c), t0 = c.currentTime + 0.02;
+      n.g.gain.setValueAtTime(0.0001, t0);
+      n.g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.01);
+      n.g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      n.src.start(t0); n.src.stop(t0 + 0.22);
+    }
+    else if (kind === 'win') { tone(c, 700, 0.12, 'sine', 0.28, 0, 1200); tone(c, 900, 0.12, 'sine', 0.26, 0.14, 1500); cheer(c, 0.7, 0.2); }
+    else if (kind === 'lose') { tone(c, 300, 0.35, 'sine', 0.22, 0, 150); }
+    else if (kind === 'pop') { tone(c, 520, 0.07, 'sine', 0.25, 0, 900); }
+    else { tone(c, 600, 0.04, 'square', 0.14); }
+  } catch(e){}
+}
+
 // ===== speech =====
 function pickVoices(){
   if (!('speechSynthesis' in window)) return;
@@ -488,10 +566,15 @@ function speak(hi, rom, en){
   try { window.speechSynthesis.cancel(); } catch(e){}
   window.speechSynthesis.speak(u);
 }
-function say(hi, rom, en){
+function say(hi, rom, en, kind){
   lastLine = { hi:hi, rom:rom, en:en };
   $('status').textContent = (S.lang === 'en') ? en : hi;
-  speak(hi, rom, en);
+  if (kind) {
+    sfx(kind);
+    setTimeout(function(){ speak(hi, rom, en); }, kind === 'six' || kind === 'wicket' ? 420 : 180);
+  } else {
+    speak(hi, rom, en);
+  }
 }
 function applyLiveMode(){
   var synth = ('speechSynthesis' in window);
@@ -615,7 +698,15 @@ function announceBall(ev){
     var rs = resultText();
     hi += ' ' + rs.hi; rom += ' ' + rs.rom; en += ' ' + rs.en;
   }
-  say(hi, rom, en);
+  var kind = 'run1';
+  if (ev.wicket) kind = 'wicket';
+  else if (ev.runs === 6) kind = 'six';
+  else if (ev.runs === 4) kind = 'four';
+  else if (ev.runs === 2) kind = 'run2';
+  else if (ev.runs === 3) kind = 'run3';
+  else if (ev.runs === 5) kind = 'run5';
+  if (ev.finished) kind = (V.result === 'tie') ? 'pop' : (((V.result === 'chase') ? otherSide(V.firstSide) : V.firstSide) === S.mySide ? 'win' : 'lose');
+  say(hi, rom, en, kind);
 }
 
 function resultText(){
@@ -783,6 +874,8 @@ function applyLang(){
   document.documentElement.lang = (S.lang === 'en') ? 'en' : 'hi';
   document.title = L.title;
   $('lang').hidden = true;
+  $('sound').textContent = soundOn ? '\uD83D\uDD0A' : '\uD83D\uDD07';
+  $('sound').setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off');
   $('nameTitle').textContent = O.nameTitle;
   $('nameGo').textContent = O.nameGo;
   $('lblP1').textContent = O.homeP1; $('lblP2').textContent = O.homeP2;
@@ -1232,6 +1325,12 @@ function loadProfile(){
 }
 
 $('back').addEventListener('click', goBack);
+$('sound').addEventListener('click', function(){
+  soundOn = !soundOn;
+  if (soundOn) sfx('pop');
+  applyLang();
+  say(soundOn ? 'आवाज़ चालू।' : 'आवाज़ बंद।', soundOn ? 'Sound on.' : 'Sound off.', soundOn ? 'Sound on.' : 'Sound off.');
+});
 
 $('nameGo').addEventListener('click', function(){
   var v = ($('nameInput').value || '').trim();
