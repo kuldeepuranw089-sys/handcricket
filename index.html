@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<title>हैंड क्रिकेट</title>
+<link rel="manifest" href="./manifest.webmanifest">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#151d27; --ink:#f2f6fb; --dim:#a9b7c6;
+    --accent:#ffd23f; --green:#39d353; --red:#ff5c5c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,"Noto Sans Devanagari","Segoe UI",Roboto,sans-serif;}
+  body{padding:14px 14px 28px;max-width:640px;margin:0 auto}
+  h1{font-size:26px;margin:4px 0 10px;letter-spacing:.5px}
+  .board{background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+  .row{display:flex;justify-content:space-between;gap:10px;font-size:17px;margin:4px 0}
+  .row b{font-size:19px}
+  .dim{color:var(--dim)}
+  #status{font-size:20px;line-height:1.45;min-height:58px;margin:6px 0 0;
+    border-top:1px solid #253140;padding-top:8px}
+  #start{margin:8px 0 14px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+  button{
+    font-family:inherit;font-size:22px;font-weight:700;color:var(--ink);
+    background:#1e2a38;border:2px solid #33465c;border-radius:16px;
+    padding:18px 14px;min-height:84px;width:100%;cursor:pointer;
+  }
+  button:active{background:#27384a}
+  button:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+  button[disabled]{opacity:.45}
+  .num{font-size:40px;line-height:1;min-height:96px}
+  .num small{display:block;font-size:15px;font-weight:600;color:var(--dim);margin-top:6px}
+  .wide{grid-column:1 / -1}
+  .secondary{background:#111a23;border-color:#2a3a4d;font-size:18px;min-height:64px}
+  #result{background:#132b1c;border:2px solid #2f6b40;border-radius:14px;
+    padding:12px 14px;margin:12px 0;font-size:20px;line-height:1.5}
+  [hidden]{display:none !important}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</head>
+<body>
+<h1>हैंड क्रिकेट</h1>
+
+<div class="board">
+  <div class="row"><span id="whoLabel" class="dim">तू बैटिंग पर है</span><span id="phase" class="dim"></span></div>
+  <div class="row"><span>तेरा स्कोर</span><b id="userScore">0 / 0</b></div>
+  <div class="row"><span>तेरी गेंद</span><b id="userBalls">0 / 12</b></div>
+  <div class="row" id="cpuRow" hidden><span>कंप्यूटर का स्कोर</span><b id="cpuScore">0 / 0</b></div>
+  <div class="row" id="needRow" hidden><span>जीत के लिए चाहिए</span><b id="needRuns">-</b></div>
+  <div id="status" role="status" aria-live="polite" aria-atomic="true">शुरू करने के लिए नीचे "खेल शुरू करो" दबाओ।</div>
+</div>
+
+<button id="start">खेल शुरू करो</button>
+
+<div id="result" role="alert" hidden></div>
+
+<div class="grid" role="group" aria-label="नंबर चुनो, एक से छह" id="pad" hidden>
+  <button class="num" data-n="1" aria-label="एक">१<small>एक</small></button>
+  <button class="num" data-n="2" aria-label="दो">२<small>दो</small></button>
+  <button class="num" data-n="3" aria-label="तीन">३<small>तीन</small></button>
+  <button class="num" data-n="4" aria-label="चार">४<small>चार</small></button>
+  <button class="num" data-n="5" aria-label="पाँच">५<small>पाँच</small></button>
+  <button class="num" data-n="6" aria-label="छह">६<small>छह</small></button>
+  <button class="secondary wide" id="repeat">फिर सुनो</button>
+  <button class="secondary wide" id="voice">आवाज़: चालू</button>
+</div>
+
+<button class="secondary" id="again" hidden>फिर खेलो</button>
+
+<script>
+// ===== GAME LOGIC (pure, no DOM) =====
+var RULES = { maxBalls: 12, maxWickets: 2, minPick: 1, maxPick: 6 };
+
+function newMatch() {
+  return {
+    phase: 'idle',          // idle | userBatting | userBowling | over
+    userRuns: 0, userWickets: 0, userBalls: 0,
+    cpuRuns: 0, cpuWickets: 0, cpuBalls: 0,
+    target: null,
+    result: null            // 'user' | 'cpu' | 'tie'
+  };
+}
+
+// One ball. cpuPick is passed in so the logic stays testable and
+// so a future online mode can feed the opponent's number from the network.
+function playBall(m, userPick, cpuPick) {
+  var ev = { wicket: false, runs: 0, inningsBreak: false, finished: false };
+
+  if (m.phase === 'userBatting') {
+    m.userBalls++;
+    if (userPick === cpuPick) { m.userWickets++; ev.wicket = true; }
+    else { m.userRuns += userPick; ev.runs = userPick; }
+    if (m.userWickets >= RULES.maxWickets || m.userBalls >= RULES.maxBalls) {
+      m.target = m.userRuns + 1;
+      m.phase = 'userBowling';
+      ev.inningsBreak = true;
+    }
+  } else if (m.phase === 'userBowling') {
+    m.cpuBalls++;
+    if (userPick === cpuPick) { m.cpuWickets++; ev.wicket = true; }
+    else { m.cpuRuns += cpuPick; ev.runs = cpuPick; }
+    if (m.cpuRuns >= m.target) {
+      m.phase = 'over'; m.result = 'cpu'; ev.finished = true;
+    } else if (m.cpuWickets >= RULES.maxWickets || m.cpuBalls >= RULES.maxBalls) {
+      m.phase = 'over';
+      m.result = (m.cpuRuns === m.userRuns) ? 'tie' : 'user';
+      ev.finished = true;
+    }
+  }
+  return ev;
+}
+
+function runsNeeded(m) {
+  if (m.phase !== 'userBowling') return null;
+  var need = m.target - m.cpuRuns;
+  return need < 0 ? 0 : need;
+}
+// ===== END GAME LOGIC =====
+
+// ---------- language ----------
+var HI_WORDS = ['शून्य','एक','दो','तीन','चार','पाँच','छह'];
+var RO_WORDS = ['shunya','ek','do','teen','chaar','paanch','chhah'];
+function hiNum(n) { return (n >= 0 && n <= 6) ? HI_WORDS[n] : String(n); }
+function roNum(n) { return (n >= 0 && n <= 6) ? RO_WORDS[n] : String(n); }
+
+// ---------- speech ----------
+var voiceOn = true, lastLine = null, hiVoice = null;
+
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  var vs = window.speechSynthesis.getVoices() || [];
+  hiVoice = vs.filter(function (v) { return /^hi/i.test(v.lang); })[0] || null;
+}
+if ('speechSynthesis' in window) {
+  pickVoice();
+  window.speechSynthesis.onvoiceschanged = pickVoice;
+}
+
+function speak(text, roman) {
+  if (!voiceOn || !('speechSynthesis' in window)) return;
+  var useHindi = !!hiVoice;
+  var u = new SpeechSynthesisUtterance(useHindi ? text : roman);
+  if (useHindi) { u.voice = hiVoice; u.lang = hiVoice.lang; }
+  else { u.lang = 'en-IN'; }
+  u.rate = 0.95; u.pitch = 1;
+  try { window.speechSynthesis.cancel(); } catch (e) {}
+  window.speechSynthesis.speak(u);
+}
+
+function say(hi, roman) {
+  lastLine = { hi: hi, roman: roman };
+  document.getElementById('status').textContent = hi;
+  speak(hi, roman);
+}
+
+// ---------- dom ----------
+var m = newMatch();
+var el = {
+  start: document.getElementById('start'),
+  again: document.getElementById('again'),
+  pad: document.getElementById('pad'),
+  repeat: document.getElementById('repeat'),
+  voice: document.getElementById('voice'),
+  result: document.getElementById('result'),
+  status: document.getElementById('status'),
+  whoLabel: document.getElementById('whoLabel'),
+  phase: document.getElementById('phase'),
+  userScore: document.getElementById('userScore'),
+  userBalls: document.getElementById('userBalls'),
+  cpuRow: document.getElementById('cpuRow'),
+  cpuScore: document.getElementById('cpuScore'),
+  needRow: document.getElementById('needRow'),
+  needRuns: document.getElementById('needRuns')
+};
+
+function randomPick() { return 1 + Math.floor(Math.random() * 6); }
+
+function render() {
+  el.userScore.textContent = m.userRuns + ' / ' + m.userWickets;
+  el.userBalls.textContent = m.userBalls + ' / ' + RULES.maxBalls;
+  var batting = (m.phase === 'userBatting');
+  el.whoLabel.textContent = batting ? 'तू बैटिंग पर है' : (m.phase === 'userBowling' ? 'तू गेंदबाज़ी कर रहा है' : 'मैच खत्म');
+  el.phase.textContent = batting ? 'बैटिंग' : (m.phase === 'userBowling' ? 'गेंदबाज़ी' : '');
+  el.cpuRow.hidden = (m.phase === 'userBatting' || m.phase === 'idle');
+  el.cpuScore.textContent = m.cpuRuns + ' / ' + m.cpuWickets;
+  var need = runsNeeded(m);
+  el.needRow.hidden = (need === null);
+  if (need !== null) el.needRuns.textContent = need + ' रन';
+  var live = (m.phase === 'userBatting' || m.phase === 'userBowling');
+  el.pad.hidden = !live;
+  el.start.hidden = (m.phase !== 'idle');
+}
+
+function startMatch() {
+  m = newMatch();
+  m.phase = 'userBatting';
+  el.result.hidden = true;
+  el.result.textContent = '';
+  el.again.hidden = true;
+  render();
+  say('मैच शुरू। तू बैटिंग पर है। बारह गेंद, दो विकेट। नंबर चुन।',
+      'Match shuru. Tu batting par hai. Barah gend, do wicket. Number chun.');
+}
+
+function bowl(n) {
+  if (m.phase !== 'userBatting' && m.phase !== 'userBowling') return;
+  var cpu = randomPick();
+  var battingNow = (m.phase === 'userBatting');
+  var ev = playBall(m, n, cpu);
+  render();
+
+  var hi, ro;
+  if (battingNow) {
+    hi = 'कंप्यूटर ने ' + hiNum(cpu) + ' डाला। तेरे ' + hiNum(n) + '। ';
+    ro = 'Computer ne ' + roNum(cpu) + ' daala. Tere ' + roNum(n) + '. ';
+    hi += ev.wicket ? 'तू आउट! ' : (hiNum(n) + ' रन मिले। ');
+    ro += ev.wicket ? 'Tu out! ' : (roNum(n) + ' run mile. ');
+    hi += 'कुल ' + m.userRuns + ', ' + m.userWickets + ' विकेट, ' + m.userBalls + ' गेंद। ';
+    ro += 'Total ' + m.userRuns + ', ' + m.userWickets + ' wicket, ' + m.userBalls + ' gend. ';
+    if (ev.inningsBreak) {
+      hi += 'पारी खत्म। कंप्यूटर को जीत के लिए ' + m.target + ' रन चाहिए। अब तू गेंदबाज़ी कर।';
+      ro += 'Innings khatam. Computer ko jeet ke liye ' + m.target + ' run chahiye. Ab tu gendbaazi kar.';
+    }
+  } else {
+    hi = 'कंप्यूटर ने ' + hiNum(cpu) + ' खेला। तेरी गेंद ' + hiNum(n) + '। ';
+    ro = 'Computer ne ' + roNum(cpu) + ' khela. Teri gend ' + roNum(n) + '. ';
+    hi += ev.wicket ? 'कंप्यूटर आउट! ' : ('कंप्यूटर को ' + hiNum(cpu) + ' रन। ');
+    ro += ev.wicket ? 'Computer out! ' : ('Computer ko ' + roNum(cpu) + ' run. ');
+    hi += 'कंप्यूटर का स्कोर ' + m.cpuRuns + ', ' + m.cpuWickets + ' विकेट, ' + m.cpuBalls + ' गेंद। ';
+    ro += 'Computer ka score ' + m.cpuRuns + ', ' + m.cpuWickets + ' wicket, ' + m.cpuBalls + ' gend. ';
+    if (!ev.finished) {
+      var need = runsNeeded(m);
+      hi += 'जीत के लिए ' + need + ' रन चाहिए।';
+      ro += 'Jeet ke liye ' + need + ' run chahiye.';
+    }
+  }
+  say(hi, ro);
+
+  if (ev.finished) finishMatch();
+}
+
+function finishMatch() {
+  el.pad.hidden = true;
+  el.again.hidden = false;
+  var hi, ro;
+  if (m.result === 'user') {
+    hi = 'मैच खत्म। तू जीत गया! तेरा स्कोर ' + m.userRuns + ', कंप्यूटर ' + m.cpuRuns + '।';
+    ro = 'Match khatam. Tu jeet gaya! Tera score ' + m.userRuns + ', computer ' + m.cpuRuns + '.';
+  } else if (m.result === 'cpu') {
+    hi = 'मैच खत्म। कंप्यूटर जीत गया। तेरा स्कोर ' + m.userRuns + ', कंप्यूटर ' + m.cpuRuns + '।';
+    ro = 'Match khatam. Computer jeet gaya. Tera score ' + m.userRuns + ', computer ' + m.cpuRuns + '.';
+  } else {
+    hi = 'मैच बराबर। दोनों के ' + m.userRuns + ' रन।';
+    ro = 'Match baraabar. Dono ke ' + m.userRuns + ' run.';
+  }
+  hi += ' फिर खेलने के लिए "फिर खेलो" दबाओ।';
+  ro += ' Phir khelne ke liye "Phir khelo" dabao.';
+  el.result.textContent = hi;
+  el.result.hidden = false;
+  say(hi, ro);
+}
+
+el.start.addEventListener('click', startMatch);
+el.again.addEventListener('click', function () {
+  startMatch();
+  document.getElementById('start').hidden = true;
+});
+el.pad.addEventListener('click', function (e) {
+  var b = e.target.closest('button.num');
+  if (b) bowl(parseInt(b.getAttribute('data-n'), 10));
+});
+el.repeat.addEventListener('click', function () {
+  if (lastLine) say(lastLine.hi, lastLine.roman);
+});
+el.voice.addEventListener('click', function () {
+  voiceOn = !voiceOn;
+  if (!voiceOn && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
+  el.voice.textContent = 'आवाज़: ' + (voiceOn ? 'चालू' : 'बंद');
+  el.voice.setAttribute('aria-pressed', voiceOn ? 'false' : 'true');
+  if (voiceOn && lastLine) say(lastLine.hi, lastLine.roman);
+});
+
+render();
+
+// offline
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
