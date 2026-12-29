@@ -831,11 +831,18 @@ var NAV = ['sHome'];
 function showScreen(id){
   ['sName','sHome','sRooms','sSettings','sTeam','sMatch'].forEach(function(x){ var e=$(x); if (e) e.hidden = (x !== id); });
   $('topbar').hidden = (id === 'sName');
-  if (NAV[NAV.length-1] !== id) NAV.push(id);
+  if (NAV[NAV.length-1] !== id) { NAV.push(id); try { history.pushState({s:id}, ''); } catch(e){} }
   var sc = $(id); if (sc) sc.scrollTop = 0;
   var h = sc ? sc.querySelector('h1,button') : null;
   if (h) try { h.focus(); } catch(e){}
 }
+// Android back button / hardware back isse call karta hai
+window.hcBack = function(){
+  if (NAV.length > 1) { goBack(); return true; }
+  return false;
+};
+window.addEventListener('popstate', function(){ if (NAV.length > 1) goBack(); });
+
 function goBack(){
   if (NAV.length > 1) NAV.pop();
   var prev = NAV[NAV.length-1] || 'sHome';
@@ -1118,58 +1125,74 @@ function handleHostSignal(msg){
 
 function handleGuestSignal(msg){
   console.log('GUEST got', msg.type, 'pc=', !!pc);
-  if (msg.type === 'offer' && !pc) {
-    startPeer(false, function(){});
-    pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function(){
-      return pc.createAnswer();
-    }).then(function(ans){
-      return pc.setLocalDescription(ans).then(function(){
-        mqttPub(roomTopic(S.roomId), { type:'answer', from:myId, sdp:{ type:ans.type, sdp:ans.sdp } });
-      });
-    }).catch(function(){});
+  if (msg.type === 'offer') {
+    if (pc) {
+      pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function(){ return pc.createAnswer(); }).then(function(ans){
+        return pc.setLocalDescription(ans).then(function(){
+          var d = pc.localDescription;
+          mqttPub(roomTopic(S.roomId), { type:'answer', from:myId, sdp:{ type:d.type, sdp:d.sdp } });
+        });
+      }).catch(function(){});
+    } else {
+      pendingOffer = msg.sdp;
+      startPeer(false, function(){ applyOffer(); });
+    }
   } else if (msg.type === 'ice' && pc && msg.cand) {
     pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function(){});
-  } else if (msg.type === 'hello' && !pc) {
-    // host ne hello bheja par offer nahi mila: dobara join
-    mqttPub(roomTopic(S.roomId), { type:'join', from:myId, name:(S.name || 'Khiladi'), team:S.myTeam });
   }
 }
 
 function startPeer(isHost, cb){
   if (pc) { cb(); return; }
-  pc = new RTCPeerConnection(ICE);
-  pc.onicecandidate = function(e){
-    if (e.candidate) mqttPub(roomTopic(S.roomId), { type:'ice', from:myId, cand:e.candidate.toJSON() });
-  };
-  pc.ontrack = function(e){
-    remoteStream = e.streams[0];
-    var a = $('remoteAudio');
-    if (!a) { a = document.createElement('audio'); a.id = 'remoteAudio'; a.autoplay = true; a.setAttribute('playsinline',''); document.body.appendChild(a); }
-    a.srcObject = remoteStream; a.play().catch(function(){});
-  };
-  pc.onconnectionstatechange = function(){
-    if (pc && (pc.connectionState === 'failed' || pc.connectionState === 'disconnected')) {
-      setListStatus(OU[S.lang].oppLeft);
-    }
-  };
-  if (isHost) {
-    dc = pc.createDataChannel('game', { ordered:true });
-    wireDc();
-    startMic(function(stream){
-      if (stream) stream.getTracks().forEach(function(t){ pc.addTrack(t, stream); });
+  var done = false;
+  function begin(stream){
+    if (done) return;
+    done = true;
+    pc = new RTCPeerConnection(ICE);
+    pc.onicecandidate = function(e){
+      if (e.candidate) mqttPub(roomTopic(S.roomId), { type:'ice', from:myId, cand:e.candidate.toJSON() });
+    };
+    pc.ontrack = function(e){
+      remoteStream = e.streams[0];
+      var a = $('remoteAudio');
+      if (!a) { a = document.createElement('audio'); a.id = 'remoteAudio'; a.autoplay = true; a.setAttribute('playsinline',''); document.body.appendChild(a); }
+      a.srcObject = remoteStream; a.play().catch(function(){});
+    };
+    pc.onconnectionstatechange = function(){
+      if (pc && (pc.connectionState === 'failed')) setListStatus(OU[S.lang].oppLeft);
+    };
+    if (stream) stream.getTracks().forEach(function(t){ pc.addTrack(t, stream); });
+    if (isHost) {
+      dc = pc.createDataChannel('game', { ordered:true });
+      wireDc();
       pc.createOffer().then(function(off){
-        return pc.setLocalDescription(off).then(function(){
-          mqttPub(roomTopic(S.roomId), { type:'offer', from:myId, sdp:{ type:off.type, sdp:off.sdp } });
-        });
-      }).catch(function(){});
-    });
-  } else {
-    pc.ondatachannel = function(e){ dc = e.channel; wireDc(); };
-    startMic(function(stream){
-      if (stream) stream.getTracks().forEach(function(t){ pc.addTrack(t, stream); });
-    });
+        return pc.setLocalDescription(off);
+      }).then(function(){
+        var d = pc.localDescription;
+        mqttPub(roomTopic(S.roomId), { type:'offer', from:myId, sdp:{ type:d.type, sdp:d.sdp } });
+        console.log('HOST offer published');
+      }).catch(function(e){ console.log('offer error', e && e.message); });
+    } else {
+      pc.ondatachannel = function(e){ dc = e.channel; wireDc(); };
+    }
+    cb();
   }
-  cb();
+  startMic(function(stream){ begin(stream); });
+  setTimeout(function(){ begin(null); }, 2500);
+}
+
+var pendingOffer = null;
+function applyOffer(){
+  if (!pc || !pendingOffer) return;
+  pc.setRemoteDescription(new RTCSessionDescription(pendingOffer)).then(function(){
+    return pc.createAnswer();
+  }).then(function(ans){
+    return pc.setLocalDescription(ans).then(function(){
+      var d = pc.localDescription;
+      mqttPub(roomTopic(S.roomId), { type:'answer', from:myId, sdp:{ type:d.type, sdp:d.sdp } });
+      console.log('GUEST answer published');
+    });
+  }).catch(function(e){ console.log('answer error', e && e.message); });
 }
 
 function wireDc(){
