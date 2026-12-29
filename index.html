@@ -703,12 +703,14 @@ function parseRoomId(id){
 
 function ensurePeer(cb){
   if (peer && !peer.destroyed && peer.open) { cb(); return; }
-  try { peer = new Peer({ debug:0 }); } catch(e){ setRoomInfo(OU[S.lang].netErr); return; }
-  peer.on('open', function(){ cb(); });
-  peer.on('call', function(call){ mediaCall = call; call.answer(localStream || undefined); attachRemote(call); });
-  peer.on('error', function(err){
+  var p;
+  try { p = new Peer({ debug:0 }); } catch(e){ setRoomInfo(OU[S.lang].netErr); return; }
+  peer = p;
+  p.on('open', function(){ if (p !== peer) return; cb(); });
+  p.on('call', function(call){ mediaCall = call; call.answer(localStream || undefined); attachRemote(call); });
+  p.on('error', function(err){
+    if (p !== peer) return;
     if (err && err.type === 'peer-unavailable') setRoomInfo(OU[S.lang].noRoom);
-    else if (err && err.type !== 'network') setRoomInfo(OU[S.lang].netErr);
   });
 }
 
@@ -774,10 +776,12 @@ function createRoom(tries){
   var code = newRoomCode();
   var name = ($('myname') && $('myname').value || 'Host').trim() || 'Host';
   var priv = !!($('priv') && $('priv').checked);
-  if (peer) { try { peer.destroy(); } catch(e){} peer = null; }
+  if (peer) { var old = peer; peer = null; try { old.destroy(); } catch(e){} }
   stopRoomList();
-  try { peer = new Peer(roomPeerId(code, S.myTeam, name, priv), { debug:0 }); } catch(e){ setRoomInfo(OU[S.lang].netErr); return; }
-  peer.on('open', function(){
+  var p;
+  try { p = new Peer(roomPeerId(code, S.myTeam, name, priv), { debug:0 }); } catch(e){ setRoomInfo(OU[S.lang].netErr); return; }
+  peer = p;
+  p.on('open', function(){
     S.isHost = true; S.mySide = 'a'; S.mode = 'online'; myRoomCode = code;
     if (priv) {
       setRoomInfo(fmt(OU[S.lang].waiting, { code:code }));
@@ -788,11 +792,12 @@ function createRoom(tries){
       startRoomList();
     }
   });
-  peer.on('connection', function(c){ conn = c; wireConn(); });
-  peer.on('call', function(call){ mediaCall = call; call.answer(localStream || undefined); attachRemote(call); });
-  peer.on('error', function(err){
-    if (err && err.type === 'unavailable-id' && tries < 3) { try { peer.destroy(); } catch(e){} createRoom(tries + 1); return; }
-    setRoomInfo(OU[S.lang].netErr);
+  p.on('connection', function(c){ conn = c; wireConn(); });
+  p.on('call', function(call){ mediaCall = call; call.answer(localStream || undefined); attachRemote(call); });
+  p.on('error', function(err){
+    if (p !== peer) return;
+    if (err && err.type === 'unavailable-id' && tries < 3) { try { p.destroy(); } catch(e){} peer = null; createRoom(tries + 1); return; }
+    if (err && err.type === 'network') setRoomInfo(OU[S.lang].netErr);
   });
 }
 
