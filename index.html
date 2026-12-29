@@ -1093,7 +1093,8 @@ function joinRoomCode(){
 // ===== signalling messages =====
 function onMqtt(topic, payload){
   var msg; try { msg = JSON.parse(payload.toString()); } catch(e){ return; }
-  if (topic.indexOf('handcricket/room/') === 0) console.log('MQTT', topic, msg.type || 'room');
+  if (topic.indexOf('handcricket/room/') === 0) console.log('MQTT', topic, msg.type || 'room', msg.from || '');
+  if (msg.from && msg.from === myId) return;   // apne hi message ka echo ignore karo
   if (topic === TOPIC_ROOMS) {
     if (!msg.id || msg.id === S.roomId) return;
     rooms[msg.id] = msg; renderRooms(); return;
@@ -1117,7 +1118,10 @@ function handleHostSignal(msg){
     }
     sendTo('hello', { team:msg.team, name:oppName });
   } else if (msg.type === 'answer' && pc) {
-    pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).catch(function(){});
+    console.log('HOST got answer');
+    pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function(){
+      console.log('HOST answer applied, state', pc.connectionState);
+    }).catch(function(e){ console.log('HOST answer error', e && e.message); });
   } else if (msg.type === 'ice' && pc && msg.cand) {
     pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function(){});
   }
