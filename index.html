@@ -83,6 +83,9 @@
     border:2px solid #33465c;background:#1e2a38;color:#f2f6fb;margin:0 0 12px}
   label{display:block;font-size:16px;color:var(--dim);margin:10px 0 6px}
   .opt{margin:10px 0}
+  #updateBar{display:flex;align-items:center;gap:10px;background:#ffd23f;color:#101821;
+    padding:10px 12px;font-size:16px;font-weight:700}
+  #updateBar button{width:auto;min-height:40px;background:#101821;color:#ffd23f;border:none;padding:6px 14px}
   [hidden]{display:none !important}
 </style>
 </head>
@@ -93,6 +96,11 @@
   <button id="sound" aria-label="Sound on">&#128266;</button>
   <button id="lang">भाषा</button>
 </header>
+
+<div id="updateBar" hidden>
+  <span id="updateText">New version available</span>
+  <button id="updateBtn">Reload</button>
+</div>
 
 <section id="sName" class="screen">
   <h1 id="nameTitle">अपना नाम लिखो</h1>
@@ -1427,7 +1435,18 @@ $('tabFree').addEventListener('click', function(){ $('tabFree').classList.add('o
 $('tabLive').addEventListener('click', function(){ $('tabLive').classList.add('on'); $('tabFree').classList.remove('on'); renderRooms(); });
 
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); });
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').then(function(reg){
+      reg.addEventListener('updatefound', function(){
+        var nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', function(){
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) $('updateBar').hidden = false;
+        });
+      });
+    }).catch(function(){});
+  });
+  $('updateBtn').addEventListener('click', function(){ location.reload(); });
 }
 
 // ===== boot =====
