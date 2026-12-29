@@ -297,9 +297,9 @@ var TP = {
   cardEnd:'Scorecard khatam.'
  },
  en:{
-  start:'Match started. {you} versus {opp}. {batFirst} Two overs, twelve balls.',
-  batBall:'{opp} bowled {c}. You played {u}. {res} Score {runs} for {w}, off {b} balls.',
-  bowlBall:'{opp} played {c}. Your ball {u}. {res} {opp} are {runs} for {w}, off {b} balls. {needLine}',
+  start:'Match started. {you} versus {opp}. {batFirst} {overs} overs, {balls} balls.',
+  batBall:'{opp} bowled {c}. You played {u}. {res} Score {runs} for {w}, off {b}.',
+  bowlBall:'{opp} played {c}. Your ball {u}. {res} {opp} are {runs} for {w}, off {b}. {needLine}',
   runGot:'{u} runs.', outMe:'You are out!',
   runOpp:'{opp} get {c} runs.', outOpp:'{opp} batsman is out!',
   batterOut:'{name} is out. {runs} runs off {balls} balls. {next} comes in.',
@@ -655,9 +655,11 @@ function announceStart(){
   var batHi = (V.batSide === me) ? STR.hi.youBat : STR.hi.youBowl;
   var batRom = (V.batSide === me) ? STR.rom.youBat : STR.rom.youBowl;
   var batEn = (V.batSide === me) ? STR.en.youBat : STR.en.youBowl;
-  say(fmt(TP.hi.start, { you:tn(my,'hi'), opp:tn(op,'hi'), batFirst:batHi + '।' }),
-      fmt(TP.rom.start, { you:tn(my,'en'), opp:tn(op,'en'), batFirst:batRom + '.' }),
-      fmt(TP.en.start, { you:tn(my,'en'), opp:tn(op,'en'), batFirst:batEn + '.' }), 'pop');
+  var ov = (S.settings && S.settings.overs) ? S.settings.overs : 2;
+  var bl = RULES.maxBalls;
+  say(fmt(TP.hi.start, { you:tn(my,'hi'), opp:tn(op,'hi'), batFirst:batHi + '।', overs:ov, balls:bl }),
+      fmt(TP.rom.start, { you:tn(my,'en'), opp:tn(op,'en'), batFirst:batRom + '.', overs:ov, balls:bl }),
+      fmt(TP.en.start, { you:tn(my,'en'), opp:tn(op,'en'), batFirst:batEn + '.', overs:ov, balls:bl }), 'pop');
 }
 
 function announceBall(ev){
@@ -667,7 +669,7 @@ function announceBall(ev){
   if (batting) {
     hi = fmt(TP.hi.batBall, { opp:tn(oppIdx,'hi'), c:nw(ev.bowlPick,'hi'), u:nw(ev.batterPick,'hi'),
          res:(ev.wicket ? TP.hi.outMe : fmt(TP.hi.runGot,{u:nw(ev.batterPick,'hi')})),
-         runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls });
+         runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls + (ev.innBalls === 1 ? ' ball' : ' balls') });
     rom = fmt(TP.rom.batBall, { opp:tn(oppIdx,'en'), c:nw(ev.bowlPick,'rom'), u:nw(ev.batterPick,'rom'),
          res:(ev.wicket ? TP.rom.outMe : fmt(TP.rom.runGot,{u:nw(ev.batterPick,'rom')})),
          runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls });
@@ -701,7 +703,7 @@ function announceBall(ev){
          runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls, needLine:needLineRom });
     en = fmt(TP.en.bowlBall, { opp:tn(oppIdx,'en'), c:ev.batterPick, u:ev.bowlPick,
          res:(ev.wicket ? TP.en.outOpp : fmt(TP.en.runOpp,{opp:tn(oppIdx,'en'), c:ev.batterPick})),
-         runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls, needLine:needLineEn });
+         runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls + (ev.innBalls === 1 ? ' ball' : ' balls'), needLine:needLineEn });
     if (ev.wicket && ev.card && ev.nextStriker !== null && ev.nextStriker !== undefined) {
       hi += ' ' + fmt(TP.hi.batterOut, { name:pn(ev.batTeam, ev.card.idx, 'hi'), runs:ev.card.runs, balls:ev.card.balls, next:pn(ev.batTeam, ev.nextStriker, 'hi') });
       rom += ' ' + fmt(TP.rom.batterOut, { name:pn(ev.batTeam, ev.card.idx, 'en'), runs:ev.card.runs, balls:ev.card.balls, next:pn(ev.batTeam, ev.nextStriker, 'en') });
