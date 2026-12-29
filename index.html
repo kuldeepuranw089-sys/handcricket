@@ -183,7 +183,9 @@ function render() {
   el.userScore.textContent = m.userRuns + ' / ' + m.userWickets;
   el.userBalls.textContent = m.userBalls + ' / ' + RULES.maxBalls;
   var batting = (m.phase === 'userBatting');
-  el.whoLabel.textContent = batting ? 'तू बैटिंग पर है' : (m.phase === 'userBowling' ? 'तू गेंदबाज़ी कर रहा है' : 'मैच खत्म');
+  el.whoLabel.textContent = batting ? 'तू बैटिंग पर है'
+    : (m.phase === 'userBowling' ? 'तू गेंदबाज़ी कर रहा है'
+    : (m.phase === 'over' ? 'मैच खत्म' : 'तैयार'));
   el.phase.textContent = batting ? 'बैटिंग' : (m.phase === 'userBowling' ? 'गेंदबाज़ी' : '');
   el.cpuRow.hidden = (m.phase === 'userBatting' || m.phase === 'idle');
   el.cpuScore.textContent = m.cpuRuns + ' / ' + m.cpuWickets;
@@ -202,6 +204,8 @@ function startMatch() {
   el.result.textContent = '';
   el.again.hidden = true;
   render();
+  var first = document.querySelector('button.num');
+  if (first) first.focus();
   say('मैच शुरू। तू बैटिंग पर है। बारह गेंद, दो विकेट। नंबर चुन।',
       'Match shuru. Tu batting par hai. Barah gend, do wicket. Number chun.');
 }
@@ -261,6 +265,7 @@ function finishMatch() {
   ro += ' Phir khelne ke liye "Phir khelo" dabao.';
   el.result.textContent = hi;
   el.result.hidden = false;
+  el.again.focus();
   say(hi, ro);
 }
 
@@ -284,6 +289,7 @@ el.voice.addEventListener('click', function () {
   if (voiceOn && lastLine) say(lastLine.hi, lastLine.roman);
 });
 
+el.voice.setAttribute('aria-pressed', 'true');
 render();
 
 // offline
