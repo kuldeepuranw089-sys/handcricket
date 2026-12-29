@@ -1058,7 +1058,8 @@ function joinRoomById(id){
     setTimeout(retry, 2500);
   }
   mqttConnect(function(){
-    client.subscribe(roomTopic(id), { qos:0 }, function(err){
+    client.subscribe(roomTopic(id), { qos:0 }, function(err, granted){
+      console.log('SUB', id, err || 'ok', JSON.stringify(granted || null));
       setListStatus(OU[S.lang].joining);
       say(OU.hi.joining, OU.rom.joining, OU.en.joining);
       if (!err) sendJoin();
@@ -1077,6 +1078,7 @@ function joinRoomCode(){
 // ===== signalling messages =====
 function onMqtt(topic, payload){
   var msg; try { msg = JSON.parse(payload.toString()); } catch(e){ return; }
+  if (topic.indexOf('handcricket/room/') === 0) console.log('MQTT', topic, msg.type || 'room');
   if (topic === TOPIC_ROOMS) {
     if (!msg.id || msg.id === S.roomId) return;
     rooms[msg.id] = msg; renderRooms(); return;
@@ -1090,9 +1092,14 @@ function onMqtt(topic, payload){
 
 function handleHostSignal(msg){
   if (msg.type === 'join') {
+    console.log('HOST got join', msg.from);
     oppName = msg.name || 'Guest';
     myRoom.joiners = 2; publishRoom();
-    startPeer(true, function(){});
+    if (pc && pc.localDescription) {
+      mqttPub(roomTopic(S.roomId), { type:'offer', from:myId, sdp:{ type:pc.localDescription.type, sdp:pc.localDescription.sdp } });
+    } else {
+      startPeer(true, function(){});
+    }
     sendTo('hello', { team:msg.team, name:oppName });
   } else if (msg.type === 'answer' && pc) {
     pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).catch(function(){});
@@ -1102,6 +1109,7 @@ function handleHostSignal(msg){
 }
 
 function handleGuestSignal(msg){
+  console.log('GUEST got', msg.type, 'pc=', !!pc);
   if (msg.type === 'offer' && !pc) {
     startPeer(false, function(){});
     pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function(){
