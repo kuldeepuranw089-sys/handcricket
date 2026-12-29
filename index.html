@@ -1036,7 +1036,7 @@ function createRoom(){
   var priv = !!$('priv').checked;
   myRoom = { id:id, host:name, team:S.myTeam, innings:st.innings, overs:st.overs,
              wickets:st.wickets, timer:st.timer, joiners:1, ts:Date.now(), priv:priv };
-  S.settings = st; S.isHost = true; S.mySide = 'a'; S.mode = 'online'; S.roomId = id;
+  S.settings = st; S.isHost = true; S.mySide = 'a'; S.mode = 'online'; S.roomId = id; S.matchStarted = false; oppId = null;
   mqttConnect(function(){
     client.subscribe(roomTopic(id), { qos:0 });
     if (!priv) client.subscribe(TOPIC_ROOMS, { qos:0 });
@@ -1061,7 +1061,7 @@ function publishRoom(){
 
 // ===== guest =====
 function joinRoomById(id){
-  S.mode = 'online'; S.isHost = false; S.mySide = 'b'; S.roomId = id;
+  S.mode = 'online'; S.isHost = false; S.mySide = 'b'; S.roomId = id; S.matchStarted = false; oppId = null;
   var tries = 0;
   function sendJoin(){
     mqttPub(roomTopic(id), { type:'join', from:myId, name:(S.name || OU[S.lang].defaultName), team:S.myTeam });
@@ -1095,6 +1095,7 @@ function onMqtt(topic, payload){
   var msg; try { msg = JSON.parse(payload.toString()); } catch(e){ return; }
   if (topic.indexOf('handcricket/room/') === 0) console.log('MQTT', topic, msg.type || 'room', msg.from || '');
   if (msg.from && msg.from === myId) return;   // apne hi message ka echo ignore karo
+  if (msg.t && msg.to === myId) { onNet(msg); return; }
   if (topic === TOPIC_ROOMS) {
     if (!msg.id || msg.id === S.roomId) return;
     rooms[msg.id] = msg; renderRooms(); return;
@@ -1109,14 +1110,18 @@ function onMqtt(topic, payload){
 function handleHostSignal(msg){
   if (msg.type === 'join') {
     console.log('HOST got join', msg.from);
+    if (S.matchStarted && oppId && msg.from !== oppId) return;
+    oppId = msg.from;
     oppName = msg.name || 'Guest';
+    S.cpuTeam = (typeof msg.team === 'number') ? msg.team : S.cpuTeam;
     myRoom.joiners = 2; publishRoom();
-    if (pc && pc.localDescription) {
-      mqttPub(roomTopic(S.roomId), { type:'offer', from:myId, sdp:{ type:pc.localDescription.type, sdp:pc.localDescription.sdp } });
-    } else {
-      startPeer(true, function(){});
+    // voice: best effort (game iske bina bhi chalega)
+    startPeer(true, function(){});
+    if (!S.matchStarted) {
+      S.matchStarted = true;
+      startOnlineMatch();
     }
-    sendTo('hello', { team:msg.team, name:oppName });
+    sendTo('welcome', { hostTeam:S.myTeam, guestTeam:S.cpuTeam, settings:S.settings, hostName:S.name });
   } else if (msg.type === 'answer' && pc) {
     if (pc.remoteDescription && pc.remoteDescription.type) return;
     console.log('HOST got answer');
@@ -1190,6 +1195,7 @@ function startPeer(isHost, cb){
 }
 
 var pendingOffer = null, pendingIce = [];
+var oppId = null;
 function addIce(cand){
   if (!cand) return;
   if (!pc || !pc.remoteDescription || !pc.remoteDescription.type) { pendingIce.push(cand); return; }
@@ -1225,9 +1231,10 @@ function wireDc(){
   dc.onclose = function(){ say(OU.hi.oppLeft, OU.rom.oppLeft, OU.en.oppLeft); };
 }
 function sendTo(t, extra){
-  if (!dc || dc.readyState !== 'open') return;
-  var o = { t:t }; if (extra) for (var k in extra) o[k] = extra[k];
-  try { dc.send(JSON.stringify(o)); } catch(e){}
+  var o = { t:t, from:myId, to:oppId || 'all' };
+  if (extra) for (var k in extra) o[k] = extra[k];
+  // game messages MQTT par jaate hain (WebRTC sirf awaaz ke liye)
+  mqttPub(roomTopic(S.roomId), o);
 }
 
 // ===== game messages over the data channel =====
@@ -1242,6 +1249,7 @@ function onNet(d){
       S.cpuTeam = d.team;
     }
   } else if (d.t === 'welcome') {
+    if (d.from) oppId = d.from;
     S.settings = d.settings || S.settings;
     applyRules();
     startOnlineMatchAsGuest(d.hostTeam, d.guestTeam);
