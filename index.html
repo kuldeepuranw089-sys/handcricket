@@ -88,7 +88,7 @@
 </head>
 <body>
 <header id="topbar" hidden>
-  <button id="back" aria-label="पीछे जाओ">&#8592;</button>
+  <button id="back" aria-label="Back">&#8592;</button>
   <button id="whoami" class="who"><b id="pname">खिलाड़ी</b><span id="plevel">लेवल 1</span></button>
   <button id="sound" aria-label="Sound on">&#128266;</button>
   <button id="lang">भाषा</button>
@@ -96,12 +96,12 @@
 
 <section id="sName" class="screen">
   <h1 id="nameTitle">अपना नाम लिखो</h1>
-  <input id="nameInput" maxlength="14" autocomplete="off" aria-label="नाम">
+  <input id="nameInput" maxlength="14" autocomplete="off" aria-label="Your name" placeholder="Your name">
   <button id="nameGo" class="big green">शुरू करो</button>
 </section>
 
 <section id="sHome" class="screen" hidden>
-  <div id="logo" aria-label="हैंड क्रिकेट"><span>हैंड</span><span class="ball">&#9679;</span><span>क्रिकेट</span></div>
+  <div id="logo" aria-label="Hand Cricket"><span>HAND</span><span class="ball">&#9679;</span><span>CRICKET</span></div>
   <button id="btnPractice" class="big green">
     <b id="lblP1">कंप्यूटर के साथ खेलो</b><span id="lblP2">ऑफलाइन प्रैक्टिस</span>
   </button>
@@ -634,7 +634,7 @@ function announceStart(){
   var batEn = (V.batSide === me) ? STR.en.youBat : STR.en.youBowl;
   say(fmt(TP.hi.start, { you:tn(my,'hi'), opp:tn(op,'hi'), batFirst:batHi + '।' }),
       fmt(TP.rom.start, { you:tn(my,'en'), opp:tn(op,'en'), batFirst:batRom + '.' }),
-      fmt(TP.en.start, { you:tn(my,'en'), opp:tn(op,'en'), batFirst:batEn + '.' }));
+      fmt(TP.en.start, { you:tn(my,'en'), opp:tn(op,'en'), batFirst:batEn + '.' }), 'pop');
 }
 
 function announceBall(ev){
@@ -878,6 +878,8 @@ function applyLang(){
   $('sound').setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off');
   $('nameTitle').textContent = O.nameTitle;
   $('nameGo').textContent = O.nameGo;
+  $('nameInput').setAttribute('aria-label', O.nameLabel);
+  $('back').setAttribute('aria-label', 'Back');
   $('lblP1').textContent = O.homeP1; $('lblP2').textContent = O.homeP2;
   $('lblO1').textContent = O.homeO1; $('lblO2').textContent = O.homeO2;
   $('lblT1').textContent = O.homeT1; $('lblT2').textContent = O.homeT2;
