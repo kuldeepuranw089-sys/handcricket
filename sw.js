@@ -1,5 +1,5 @@
 /* Hand Cricket - offline cache. Bump CACHE when files change. */
-var CACHE = 'handcricket-v2';
+var CACHE = 'handcricket-v3';
 var FILES = ['./', './index.html', './manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {

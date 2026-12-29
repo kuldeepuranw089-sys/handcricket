@@ -56,7 +56,7 @@
 
 <button id="start">खेल शुरू करो</button>
 
-<div id="result" role="alert" hidden></div>
+<div id="result" hidden></div>
 
 <div class="grid" role="group" aria-label="नंबर चुनो, एक से छह" id="pad" hidden>
   <button class="num" data-n="1" aria-label="एक">१<small>एक</small></button>
@@ -149,6 +149,13 @@ function speak(text, roman) {
   u.rate = 0.95; u.pitch = 1;
   try { window.speechSynthesis.cancel(); } catch (e) {}
   window.speechSynthesis.speak(u);
+}
+
+// TalkBack aur speech synthesis ek saath na bolein: jab awaaz chalu hai to
+// live region chup rehta hai, band karne par TalkBack khud padhta hai.
+function applyLiveMode() {
+  var synth = ('speechSynthesis' in window);
+  document.getElementById('status').setAttribute('aria-live', (voiceOn && synth) ? 'off' : 'polite');
 }
 
 function say(hi, roman) {
@@ -286,10 +293,12 @@ el.voice.addEventListener('click', function () {
   if (!voiceOn && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
   el.voice.textContent = 'आवाज़: ' + (voiceOn ? 'चालू' : 'बंद');
   el.voice.setAttribute('aria-pressed', voiceOn ? 'false' : 'true');
+  applyLiveMode();
   if (voiceOn && lastLine) say(lastLine.hi, lastLine.roman);
 });
 
 el.voice.setAttribute('aria-pressed', 'true');
+applyLiveMode();
 render();
 
 // offline
