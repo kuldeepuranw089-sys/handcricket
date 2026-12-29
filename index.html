@@ -129,13 +129,13 @@
   <label for="myname" id="lblName">तुम्हारा नाम</label>
   <input id="myname" maxlength="14" autocomplete="off">
   <label for="innings" id="lblInn">इनिंग्स</label>
-  <select id="innings"><option value="1">1</option><option value="2" selected>2</option></select>
+  <select id="innings"><option value="1">1 Innings</option><option value="2" selected>2 Innings</option></select>
   <label for="overs" id="lblOvers">ओवर</label>
-  <select id="overs"><option value="5">5</option><option value="10">10</option><option value="15" selected>15</option><option value="20">20</option></select>
+  <select id="overs"><option value="2">2 Overs</option><option value="5">5 Overs</option><option value="6">6 Overs</option><option value="10">10 Overs</option><option value="15">15 Overs</option><option value="20" selected>20 Overs</option></select>
   <label for="wickets" id="lblWk">विकेट</label>
-  <select id="wickets"><option value="5">5</option><option value="10" selected>10</option></select>
+  <select id="wickets"><option value="5">5 Wickets</option><option value="8">8 Wickets</option><option value="10" selected>10 Wickets</option><option value="11">11 Wickets</option></select>
   <label for="timer" id="lblTimer">हर टर्न का समय</label>
-  <select id="timer"><option value="20" selected>20 सेकंड</option><option value="30">30 सेकंड</option></select>
+  <select id="timer"><option value="15">15 Seconds</option><option value="20" selected>20 Seconds</option><option value="30">30 Seconds</option></select>
   <label class="opt" style="margin-top:10px"><input type="checkbox" id="priv"><span id="privLabel">प्राइवेट रूम (सिर्फ कोड से)</span></label>
   <button id="createRoom" class="big green">रूम बनाओ</button>
   <label for="code" id="lblCode">रूम कोड से जुड़ो</label>
@@ -1034,7 +1034,7 @@ function createRoom(){
     var txt = priv ? fmt(OU[S.lang].waiting, { code:id }) : fmt(OU[S.lang].roomLive, { code:id });
     setListStatus(txt);
     say(fmt(OU.hi.waiting, { code:id }), fmt(OU.rom.waiting, { code:id }), fmt(OU.en.waiting, { code:id }));
-    $('go').textContent = STR[S.lang].waitReady;
+    $('go').textContent = OU[S.lang].waitReady;
   });
 }
 function publishRoom(){
@@ -1047,14 +1047,26 @@ function publishRoom(){
 // ===== guest =====
 function joinRoomById(id){
   S.mode = 'online'; S.isHost = false; S.mySide = 'b'; S.roomId = id;
-  mqttConnect(function(){
-    client.subscribe(roomTopic(id), { qos:0 });
-    setListStatus(OU[S.lang].joining);
-    say(OU.hi.joining, OU.rom.joining, OU.en.joining);
+  var tries = 0;
+  function sendJoin(){
     mqttPub(roomTopic(id), { type:'join', from:myId, name:(S.name || OU[S.lang].defaultName), team:S.myTeam });
+  }
+  function retry(){
+    tries++;
+    if (pc || tries > 3) return;
+    sendJoin();
+    setTimeout(retry, 2500);
+  }
+  mqttConnect(function(){
+    client.subscribe(roomTopic(id), { qos:0 }, function(err){
+      setListStatus(OU[S.lang].joining);
+      say(OU.hi.joining, OU.rom.joining, OU.en.joining);
+      if (!err) sendJoin();
+      setTimeout(retry, 2500);
+    });
   });
   showScreen('sTeam');
-  $('go').textContent = STR[S.lang].waitReady;
+  $('go').textContent = OU[S.lang].waitReady;
 }
 function joinRoomCode(){
   var code = ($('code').value || '').replace(/[^0-9]/g, '');
