@@ -1118,31 +1118,35 @@ function handleHostSignal(msg){
     }
     sendTo('hello', { team:msg.team, name:oppName });
   } else if (msg.type === 'answer' && pc) {
+    if (pc.remoteDescription && pc.remoteDescription.type) return;
     console.log('HOST got answer');
     pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function(){
       console.log('HOST answer applied, state', pc.connectionState);
+      drainIce();
     }).catch(function(e){ console.log('HOST answer error', e && e.message); });
-  } else if (msg.type === 'ice' && pc && msg.cand) {
-    pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function(){});
+  } else if (msg.type === 'ice') {
+    addIce(msg.cand);
   }
 }
 
 function handleGuestSignal(msg){
   console.log('GUEST got', msg.type, 'pc=', !!pc);
   if (msg.type === 'offer') {
+    if (pc && pc.remoteDescription && pc.remoteDescription.type) return;  // already answered
     if (pc) {
       pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function(){ return pc.createAnswer(); }).then(function(ans){
         return pc.setLocalDescription(ans).then(function(){
           var d = pc.localDescription;
           mqttPub(roomTopic(S.roomId), { type:'answer', from:myId, sdp:{ type:d.type, sdp:d.sdp } });
+          drainIce();
         });
       }).catch(function(){});
     } else {
       pendingOffer = msg.sdp;
       startPeer(false, function(){ applyOffer(); });
     }
-  } else if (msg.type === 'ice' && pc && msg.cand) {
-    pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function(){});
+  } else if (msg.type === 'ice') {
+    addIce(msg.cand);
   }
 }
 
@@ -1185,7 +1189,16 @@ function startPeer(isHost, cb){
   setTimeout(function(){ begin(null); }, 2500);
 }
 
-var pendingOffer = null;
+var pendingOffer = null, pendingIce = [];
+function addIce(cand){
+  if (!cand) return;
+  if (!pc || !pc.remoteDescription || !pc.remoteDescription.type) { pendingIce.push(cand); return; }
+  pc.addIceCandidate(new RTCIceCandidate(cand)).catch(function(){});
+}
+function drainIce(){
+  var q = pendingIce.slice(); pendingIce = [];
+  q.forEach(function(c){ try { pc.addIceCandidate(new RTCIceCandidate(c)).catch(function(){}); } catch(e){} });
+}
 function applyOffer(){
   if (!pc || !pendingOffer) return;
   pc.setRemoteDescription(new RTCSessionDescription(pendingOffer)).then(function(){
@@ -1195,6 +1208,7 @@ function applyOffer(){
       var d = pc.localDescription;
       mqttPub(roomTopic(S.roomId), { type:'answer', from:myId, sdp:{ type:d.type, sdp:d.sdp } });
       console.log('GUEST answer published');
+      drainIce();
     });
   }).catch(function(e){ console.log('answer error', e && e.message); });
 }
