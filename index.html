@@ -723,6 +723,10 @@ function announceBall(ev){
     var rs = resultText();
     hi += ' ' + rs.hi; rom += ' ' + rs.rom; en += ' ' + rs.en;
   }
+  if (ev.finished) {
+    $('result').textContent = (S.lang === 'en') ? en : hi;
+    $('result').hidden = false;
+  }
   var kind = 'run1';
   if (ev.wicket) kind = 'wicket';
   else if (ev.runs === 6) kind = 'six';
