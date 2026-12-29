@@ -47,56 +47,124 @@
   #cardBox .b{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #253140}
   #cardBox .b:last-child{border-bottom:none}
   #cardBox .out{color:var(--dim)}
+
+  /* --- app shell --- */
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;padding:0;max-width:640px;margin:0 auto;overflow:hidden}
+  #topbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#101821;
+    border-bottom:1px solid #22303f;flex:0 0 auto}
+  #topbar button{width:auto;min-height:44px;padding:6px 12px;font-size:16px;border-radius:12px;
+    background:#1b2632;border:2px solid #2c3d4f}
+  #topbar .who{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+  #topbar .who b{font-size:17px}
+  #topbar .who span{font-size:13px;color:var(--dim)}
+  .screen{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 28px}
+  #logo{display:flex;align-items:center;justify-content:center;gap:10px;font-size:34px;font-weight:900;
+    letter-spacing:1px;margin:26px 0 30px;color:#ffe08a;text-shadow:0 3px 0 #7a4b00}
+  #logo .ball{color:#ff4d4d;font-size:30px}
+  .big{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;
+    min-height:96px;padding:16px 18px;margin:0 0 14px;border-radius:20px;border:none;font-size:22px}
+  .big b{font-size:22px}
+  .big span{font-size:15px;font-weight:500;opacity:.9}
+  .green{background:linear-gradient(180deg,#2f9e44,#1f7a33);border:2px solid #48c76a}
+  .red{background:linear-gradient(180deg,#c92a2a,#961d1d);border:2px solid #ff6b6b}
+  .blue{background:linear-gradient(180deg,#1c62c9,#14488f);border:2px solid #4d8cff}
+  .tabs{display:flex;gap:8px;margin:6px 0 14px}
+  .tab{flex:1;min-height:48px;font-size:17px;background:#1b2632;border:2px solid #2c3d4f;border-radius:14px}
+  .tab.on{background:#fff;color:#101821;border-color:#fff}
+  .card{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#1b2632;
+    border:2px solid #2c3d4f;border-radius:18px;padding:12px 14px;margin:0 0 12px}
+  .card .av{width:52px;height:52px;border-radius:14px;background:#5f3dc4;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:0 0 auto}
+  .card .txt{flex:1;min-width:0}
+  .card .txt b{display:block;font-size:18px}
+  .card .txt span{display:block;font-size:14px;color:var(--dim);margin-top:2px}
+  input,select{font-family:inherit;font-size:18px;padding:12px;width:100%;border-radius:12px;
+    border:2px solid #33465c;background:#1e2a38;color:#f2f6fb;margin:0 0 12px}
+  label{display:block;font-size:16px;color:var(--dim);margin:10px 0 6px}
+  .opt{margin:10px 0}
   [hidden]{display:none !important}
 </style>
 </head>
 <body>
-<h1 id="title">हैंड क्रिकेट</h1>
-<button class="secondary" id="lang">भाषा / Language: हिन्दी</button>
+<header id="topbar" hidden>
+  <button id="back" aria-label="पीछे जाओ">&#8592;</button>
+  <button id="whoami" class="who"><b id="pname">खिलाड़ी</b><span id="plevel">लेवल 1</span></button>
+  <button id="lang">भाषा</button>
+</header>
 
-<section id="setup">
-  <h2 id="hMode">क्या खेलना है?</h2>
-  <div class="grid">
-    <button id="modePractice">प्रैक्टिस (कंप्यूटर)</button>
-    <button id="modeOnline">ऑनलाइन (दोस्त)</button>
-  </div>
-  <h2 id="hMy">अपनी टीम चुनो</h2>
-  <div class="teams" id="myTeams" role="radiogroup" aria-labelledby="hMy"></div>
-  <h2 id="hCpu">कंप्यूटर की टीम चुनो</h2>
-  <div class="teams" id="cpuTeams" role="radiogroup" aria-labelledby="hCpu"></div>
-  <button id="go">मैच शुरू करो</button>
-  <div id="onlineBox" hidden>
-    <h2 id="hRoom">रूम</h2>
-    <label for="myname" style="display:block;margin:8px 0 6px;font-size:17px">तुम्हारा नाम</label>
-    <input id="myname" maxlength="12" value="Host" autocomplete="off"
-           style="font-size:20px;padding:12px;width:100%;border-radius:12px;border:2px solid #33465c;background:#1e2a38;color:#f2f6fb">
-    <label class="opt" style="margin-top:10px"><input type="checkbox" id="priv"><span id="privLabel">प्राइवेट रूम (सिर्फ कोड से)</span></label>
-    <button id="createRoom">रूम बनाओ</button>
-    <h2 id="hRooms">खुले रूम</h2>
-    <div id="roomList"></div>
-    <div id="listStatus" class="dim" style="font-size:16px;margin:6px 0"></div>
-    <div id="joinBox">
-      <label for="code" style="display:block;margin:10px 0 6px;font-size:17px">रूम कोड डालो</label>
-      <input id="code" inputmode="numeric" pattern="[0-9]*" maxlength="6" autocomplete="off"
-             style="font-size:26px;padding:12px;width:100%;border-radius:12px;border:2px solid #33465c;background:#1e2a38;color:#f2f6fb;letter-spacing:6px">
-      <button id="joinRoom" style="margin-top:10px">रूम जॉइन करो</button>
-    </div>
-    <div id="roomInfo" style="font-size:19px;margin:12px 0;line-height:1.5"></div>
-  </div>
+<section id="sName" class="screen">
+  <h1 id="nameTitle">अपना नाम लिखो</h1>
+  <input id="nameInput" maxlength="14" autocomplete="off" aria-label="नाम">
+  <button id="nameGo" class="big green">शुरू करो</button>
 </section>
 
-<section id="match" hidden>
+<section id="sHome" class="screen" hidden>
+  <div id="logo" aria-label="हैंड क्रिकेट"><span>हैंड</span><span class="ball">&#9679;</span><span>क्रिकेट</span></div>
+  <button id="btnPractice" class="big green">
+    <b id="lblP1">कंप्यूटर के साथ खेलो</b><span id="lblP2">ऑफलाइन प्रैक्टिस</span>
+  </button>
+  <button id="btnOnline" class="big red">
+    <b id="lblO1">ऑनलाइन खेलो</b><span id="lblO2">असली खिलाड़ियों के साथ</span>
+  </button>
+  <button id="btnTeam" class="big blue">
+    <b id="lblT1">टीम बनाम टीम</b><span id="lblT2">अपनी टीम के साथ</span>
+  </button>
+</section>
+
+<section id="sRooms" class="screen" hidden>
+  <h1 id="hRooms">रूम</h1>
+  <div class="tabs">
+    <button id="tabFree" class="tab on">फ्री</button>
+    <button id="tabLive" class="tab">लाइव</button>
+  </div>
+  <button id="newRoomBtn" class="big blue">+ नया रूम बनाओ</button>
+  <div id="roomList"></div>
+  <div id="listStatus" class="dim" role="status" aria-live="polite"></div>
+</section>
+
+<section id="sSettings" class="screen" hidden>
+  <h1 id="hSettings">नया रूम</h1>
+  <label for="myname" id="lblName">तुम्हारा नाम</label>
+  <input id="myname" maxlength="14" autocomplete="off">
+  <label for="innings" id="lblInn">इनिंग्स</label>
+  <select id="innings"><option value="1">1</option><option value="2" selected>2</option></select>
+  <label for="overs" id="lblOvers">ओवर</label>
+  <select id="overs"><option value="5">5</option><option value="10">10</option><option value="15" selected>15</option><option value="20">20</option></select>
+  <label for="wickets" id="lblWk">विकेट</label>
+  <select id="wickets"><option value="5">5</option><option value="10" selected>10</option></select>
+  <label for="timer" id="lblTimer">हर टर्न का समय</label>
+  <select id="timer"><option value="20" selected>20 सेकंड</option><option value="30">30 सेकंड</option></select>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="priv"><span id="privLabel">प्राइवेट रूम (सिर्फ कोड से)</span></label>
+  <button id="createRoom" class="big green">रूम बनाओ</button>
+  <label for="code" id="lblCode">रूम कोड से जुड़ो</label>
+  <input id="code" inputmode="numeric" maxlength="6" autocomplete="off">
+  <button id="joinRoom" class="secondary">कोड से जॉइन करो</button>
+</section>
+
+<section id="sTeam" class="screen" hidden>
+  <h1 id="hMy">अपनी टीम चुनो</h1>
+  <div class="teams" id="myTeams" role="radiogroup" aria-labelledby="hMy"></div>
+  <div id="cpuWrap">
+    <h2 id="hCpu">सामने वाली टीम</h2>
+    <div class="teams" id="cpuTeams" role="radiogroup" aria-labelledby="hCpu"></div>
+  </div>
+  <button id="go" class="big green">मैच शुरू करो</button>
+</section>
+
+<section id="sMatch" class="screen" hidden>
   <div class="board">
     <div class="row"><span id="whoLabel" class="dim">तैयार</span><span id="phase" class="dim"></span></div>
     <div class="row"><span id="yourScoreLabel">तेरा स्कोर</span><b id="userScore">0 / 0</b></div>
     <div class="row"><span id="yourBallsLabel">तेरी गेंद</span><b id="userBalls">0 / 12</b></div>
-    <div class="row" id="cpuRow" hidden><span id="cpuScoreLabel">कंप्यूटर का स्कोर</span><b id="cpuScore">0 / 0</b></div>
+    <div class="row" id="cpuRow" hidden><span id="cpuScoreLabel">सामने वाले का स्कोर</span><b id="cpuScore">0 / 0</b></div>
     <div class="row" id="needRow" hidden><span id="needLabel">जीत के लिए चाहिए</span><b id="needRuns">-</b></div>
     <div class="row"><span id="strikerLabel">बैटिंग पर</span><b id="striker">-</b></div>
+    <div class="row" id="timerRow" hidden><span id="timerLabel">समय</span><b id="timerVal">-</b></div>
     <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
   </div>
   <div id="result" hidden></div>
-  <div class="grid" role="group" id="pad" aria-labelledby="padLabel" hidden>
+  <div class="grid" id="pad" role="group" aria-labelledby="padLabel" hidden>
     <span id="padLabel" class="dim" style="grid-column:1/-1;font-size:16px">नंबर चुनो</span>
     <button class="num" data-n="1"><span class="d">१</span><small>एक</small></button>
     <button class="num" data-n="2"><span class="d">२</span><small>दो</small></button>
@@ -112,7 +180,8 @@
   <button class="secondary" id="mic" hidden>माइक: चालू</button>
   <button class="secondary" id="again" hidden>फिर खेलो</button>
 </section>
-<script src="./peerjs.min.js"></script>
+
+<script src="./mqtt.min.js"></script>
 <script>
 // ===== TEAMS: 10 teams, 11 khiladi. Saare naam banaye hue hain, koi asli khiladi nahi. =====
 var TEAMS = [
@@ -347,8 +416,49 @@ var OU = {
    newRoom:'New room: {name}. {team1} versus {team2}.' }
 };
 
+
+// ===== app-shell text (English app) =====
+OU.en.nameTitle = 'Enter your name';
+OU.en.nameGo = 'Start';
+OU.en.defaultName = 'Player';
+OU.en.level = 'Level';
+OU.en.homeP1 = 'Play vs Computer'; OU.en.homeP2 = 'Offline practice';
+OU.en.homeO1 = 'Play Online';      OU.en.homeO2 = 'Play versus real players';
+OU.en.homeT1 = 'Team vs Team';     OU.en.homeT2 = 'Play with your team';
+OU.en.tabFree = 'Free'; OU.en.tabLive = 'Live';
+OU.en.newRoom = 'Create new room';
+OU.en.lblInn = 'Innings'; OU.en.lblOvers = 'Overs'; OU.en.lblWk = 'Wickets'; OU.en.lblTimer = 'Seconds per turn';
+OU.en.roomMeta = '{inn} Innings, {ov} Overs, {wk} Wickets, {tm} Seconds';
+OU.en.roomJoins = '{n} Joiners, Active: {t}';
+OU.en.looking = 'Looking for rooms...';
+OU.en.timerWord = 'Time';
+OU.en.timeUp = 'Time up!';
+OU.en.waitOpp = 'Waiting for the other player to join...';
+OU.en.waitReady = 'Waiting for player';
+OU.en.practice = 'Pick your team, then the team you will play against.';
+OU.en.rooms = 'Rooms. Pick a room to join, or create your own.';
+OU.en.hRooms = 'Rooms';
+OU.en.roomAria = '{name} room. {inn} innings, {ov} overs, {wk} wickets, {tm} seconds. {n} players joined. Active {t}. Press to join.';
+OU.en.roomLive = 'Your room is listed. The code is {code}.';
+OU.en.waiting = 'Room created. The code is {code}. Share it with your friend.';
+OU.en.joining = 'Joining the room...';
+OU.en.joined = 'Connected. Match starting.';
+OU.en.noRoom = 'That room was not found. Check the code and try again.';
+OU.en.noRooms = 'No rooms open right now. Create your own room.';
+OU.en.roomsCount = '{n} rooms open.';
+OU.en.newRoomMsg = 'New room: {name}.';
+OU.en.oppLeft = 'The other player left the room.';
+OU.en.micDenied = 'No microphone. The game will run without voice.';
+OU.en.waitPick = 'Your number is sent. Waiting for the other player.';
+OU.en.netErr = 'Could not connect to the server. Please try again.';
+
+// English-only app: sab bhasha English par set
+STR.hi = STR.en; STR.rom = STR.en;
+TP.hi = TP.en; TP.rom = TP.en;
+OU.hi = OU.en; OU.rom = OU.en;
+
 // ===== state =====
-var S = { lang:'hi', voiceOn:true, mode:null, myTeam:0, cpuTeam:1, isHost:true, mySide:'a' };
+var S = { lang:'en', voiceOn:true, mode:null, myTeam:0, cpuTeam:1, isHost:true, mySide:'a' };
 var M = null, V = null, lastLine = null, hiVoice = null, enVoice = null;
 function $(id){ return document.getElementById(id); }
 function tn(idx, lang){ var t = TEAMS[idx]; return (lang === 'en') ? t.en : t.hi; }
@@ -616,7 +726,25 @@ function readCard(){
   say(hi, rom, en);
 }
 
-// ===== setup UI =====
+// ===== screens + nav =====
+var NAV = ['sHome'];
+function showScreen(id){
+  ['sName','sHome','sRooms','sSettings','sTeam','sMatch'].forEach(function(x){ var e=$(x); if (e) e.hidden = (x !== id); });
+  $('topbar').hidden = (id === 'sName');
+  if (NAV[NAV.length-1] !== id) NAV.push(id);
+  var sc = $(id); if (sc) sc.scrollTop = 0;
+  var h = sc ? sc.querySelector('h1,button') : null;
+  if (h) try { h.focus(); } catch(e){}
+}
+function goBack(){
+  if (NAV.length > 1) NAV.pop();
+  var prev = NAV[NAV.length-1] || 'sHome';
+  showScreen(prev);
+  if (prev === 'sRooms') startRoomList();
+  if (prev === 'sHome') stopRoomList();
+}
+
+// ===== teams UI =====
 function optEl(name, idx, t){
   var label = document.createElement('label'); label.className = 'opt';
   var inp = document.createElement('input'); inp.type = 'radio'; inp.name = name; inp.value = String(idx);
@@ -633,6 +761,7 @@ function optEl(name, idx, t){
 }
 function buildTeams(){
   var myBox = $('myTeams'), cpuBox = $('cpuTeams');
+  if (!myBox) return;
   myBox.innerHTML = ''; cpuBox.innerHTML = '';
   TEAMS.forEach(function(t, i){ myBox.appendChild(optEl('myTeam', i, t)); });
   TEAMS.forEach(function(t, i){ cpuBox.appendChild(optEl('cpuTeam', i, t)); });
@@ -640,179 +769,383 @@ function buildTeams(){
   syncTeamUI();
 }
 function syncTeamUI(){
-  Array.prototype.forEach.call(document.querySelectorAll('#myTeams .opt'), function(l, i){
+  Array.prototype.forEach.call(document.querySelectorAll('#myTeams .opt'), function(l){
     var inp = l.querySelector('input'); inp.checked = (Number(inp.value) === S.myTeam); l.className = 'opt' + (inp.checked ? ' on' : '');
   });
   Array.prototype.forEach.call(document.querySelectorAll('#cpuTeams .opt'), function(l){
     var inp = l.querySelector('input'); inp.checked = (Number(inp.value) === S.cpuTeam); l.className = 'opt' + (inp.checked ? ' on' : '');
   });
 }
+
+// ===== language =====
 function applyLang(){
-  var L = STR[S.lang];
+  var L = STR[S.lang], O = OU[S.lang];
   document.documentElement.lang = (S.lang === 'en') ? 'en' : 'hi';
-  $('title').textContent = L.title;
   document.title = L.title;
-  $('lang').textContent = (S.lang === 'en') ? 'Language: English' : (S.lang === 'hi' ? 'भाषा / Language: हिन्दी' : 'Language: Hinglish');
-  $('hMode').textContent = OU[S.lang].hMode;
-  $('modePractice').textContent = L.modePractice;
-  $('modeOnline').textContent = L.modeOnline;
-  $('hMy').textContent = L.pickYour;
-  $('hCpu').textContent = L.pickCpu;
+  $('lang').hidden = true;
+  $('nameTitle').textContent = O.nameTitle;
+  $('nameGo').textContent = O.nameGo;
+  $('lblP1').textContent = O.homeP1; $('lblP2').textContent = O.homeP2;
+  $('lblO1').textContent = O.homeO1; $('lblO2').textContent = O.homeO2;
+  $('lblT1').textContent = O.homeT1; $('lblT2').textContent = O.homeT2;
+  $('btnPractice').setAttribute('aria-label', O.homeP1 + '. ' + O.homeP2 + '.');
+  $('btnOnline').setAttribute('aria-label', O.homeO1 + '. ' + O.homeO2 + '.');
+  $('btnTeam').setAttribute('aria-label', O.homeT1 + '. ' + O.homeT2 + '.');
+  $('logo').setAttribute('aria-label', L.title);
+  $('hRooms').textContent = O.hRooms;
+  $('tabFree').textContent = O.tabFree; $('tabLive').textContent = O.tabLive;
+  $('newRoomBtn').textContent = O.newRoom;
+  $('hSettings').textContent = O.newRoom;
+  $('lblName').textContent = O.nameLabel;
+  $('lblInn').textContent = O.lblInn; $('lblOvers').textContent = O.lblOvers;
+  $('lblWk').textContent = O.lblWk; $('lblTimer').textContent = O.lblTimer;
+  $('privLabel').textContent = O.privLabel;
+  $('createRoom').textContent = O.createRoom;
+  $('lblCode').textContent = O.codeLabel;
+  $('joinRoom').textContent = O.joinRoom;
+  $('hMy').textContent = L.pickYour; $('hCpu').textContent = L.pickCpu;
   $('go').textContent = L.go;
-  $('again').textContent = L.again;
-  $('repeat').textContent = L.repeat;
+  $('again').textContent = L.again; $('repeat').textContent = L.repeat;
   $('cardBtn').textContent = L.cardBtn;
   $('voice').textContent = S.voiceOn ? L.voiceOn : L.voiceOff;
   $('mic').textContent = micOn ? L.micOn : L.micOff;
-  $('hRoom').textContent = OU[S.lang].hRoom;
-  $('hRooms').textContent = OU[S.lang].hRooms;
-  $('privLabel').textContent = OU[S.lang].privLabel;
-  document.querySelector('label[for=myname]').textContent = OU[S.lang].nameLabel;
-  $('createRoom').textContent = OU[S.lang].createRoom;
-  $('joinRoom').textContent = OU[S.lang].joinRoom;
-  document.querySelector('label[for=code]').textContent = OU[S.lang].codeLabel;
+  $('pname').textContent = S.name || O.defaultName;
+  $('plevel').textContent = O.level + ' ' + S.level;
+  $('timerLabel').textContent = O.timerWord;
   var nums = document.querySelectorAll('#pad button.num');
-  Array.prototype.forEach.call(nums, function(b){
-    var n = Number(b.getAttribute('data-n'));
-    b.setAttribute('aria-label', L.nums[n]);
-    b.querySelector('.d').textContent = (S.lang === 'en') ? String(n) : ['१','२','३','४','५','६'][n-1];
-    b.querySelector('small').textContent = L.nums[n];
+  Array.prototype.forEach.call(nums, function(btn){
+    var n = Number(btn.getAttribute('data-n'));
+    btn.setAttribute('aria-label', L.nums[n]);
+    btn.querySelector('.d').textContent = (S.lang === 'en') ? String(n) : ['१','२','३','४','५','६'][n-1];
+    btn.querySelector('small').textContent = L.nums[n];
   });
   buildTeams();
   render();
   renderCard();
+  renderRooms();
   if (lastLine) $('status').textContent = (S.lang === 'en') ? lastLine.en : lastLine.hi;
 }
 
-// ===== online (PeerJS public cloud signalling + public room list) =====
-// Do alag Peer: lobby (list dekhne aur join karne ke liye) aur host (room chalane ke liye).
-var lobbyPeer = null, hostPeer = null, conn = null, mediaCall = null, localStream = null, micOn = true;
-var myPickThisBall = null, theirPickThisBall = null;
-var roomTimer = null, lastRoomsKey = '', myRoomCode = null;
+// ===== MQTT signalling (broker.emqx.io) + WebRTC =====
+var MQTT_URL = 'wss://broker.emqx.io:8084/mqtt';
+var TOPIC_ROOMS = 'handcricket/rooms';
+var client = null, mqttUp = false, myId = 'p' + Math.random().toString(36).slice(2, 9);
+var rooms = {}, roomTimer = null, myRoom = null, pubTimer = null;
+var pc = null, dc = null, remoteStream = null, localStream = null, micOn = true;
+var myPickThisBall = null, theirPickThisBall = null, oppName = null;
+var ICE = { iceServers: [ { urls:'stun:stun.l.google.com:19302' }, { urls:'stun:stun1.l.google.com:19302' } ] };
 
-function setRoomInfo(txt){ var el = $('listStatus'); if (el) el.textContent = txt; }
-function newRoomCode(){ return String(1000 + Math.floor(Math.random() * 9000)); }
-function slug(s){ var x = String(s||'').toLowerCase().replace(/[^a-z0-9]/g,''); return x.slice(0,10) || 'host'; }
-function roomPeerId(code, teamIdx, name, priv){
-  if (priv) return 'hcp-' + code;
-  return ['hc', code, teamIdx, slug(name)].join('-');
-}
-function parseRoomId(id){
-  var m = /^hc-(\d{4})-(\d+)-([a-z0-9]+)$/.exec(id || '');
-  if (!m) return null;
-  return { id:id, code:m[1], team:Number(m[2]), name:m[3].charAt(0).toUpperCase() + m[3].slice(1) };
+function setListStatus(t){ var e = $('listStatus'); if (e) e.textContent = t; }
+
+function mqttConnect(cb){
+  if (mqttUp && client) { cb(); return; }
+  if (typeof mqtt === 'undefined') { setListStatus(OU[S.lang].netErr); return; }
+  if (client) { client.once('connect', cb); return; }
+  client = mqtt.connect(MQTT_URL, { clientId:'hc_' + myId, keepalive:30, reconnectPeriod:4000, connectTimeout:9000, clean:true });
+  client.on('connect', function(){ mqttUp = true; setListStatus(''); cb(); });
+  client.on('close', function(){ mqttUp = false; });
+  client.on('error', function(){ setListStatus(OU[S.lang].netErr); });
+  client.on('message', onMqtt);
 }
 
-function ensureLobby(cb){
-  if (lobbyPeer && !lobbyPeer.destroyed && lobbyPeer.open) { cb(); return; }
-  var p;
-  try { p = new Peer({ debug:0 }); } catch(e){ setRoomInfo(OU[S.lang].netErr); return; }
-  lobbyPeer = p;
-  p.on('open', function(){ if (p !== lobbyPeer) return; cb(); });
-  p.on('call', function(call){ mediaCall = call; call.answer(localStream || undefined); attachRemote(call); });
-  p.on('error', function(err){
-    if (p !== lobbyPeer) return;
-    if (err && err.type === 'peer-unavailable') setRoomInfo(OU[S.lang].noRoom);
+function mqttPub(topic, obj){
+  if (!client || !mqttUp) return;
+  try { client.publish(topic, JSON.stringify(obj), { qos:0 }); } catch(e){}
+}
+
+function startRoomList(){
+  mqttConnect(function(){
+    client.subscribe(TOPIC_ROOMS, { qos:0 });
+    if (myRoom) client.subscribe(roomTopic(myRoom.id), { qos:0 });
+    if (!roomTimer) roomTimer = setInterval(pruneRooms, 4000);
+    setListStatus(OU[S.lang].looking);
+    pruneRooms();
   });
 }
-function ensurePeer(cb){ ensureLobby(cb); }
-
-function startLobby(){ ensureLobby(function(){ startRoomList(); }); }
-function startRoomList(){ if (roomTimer) return; pollRooms(); roomTimer = setInterval(pollRooms, 4000); }
 function stopRoomList(){ if (roomTimer) { clearInterval(roomTimer); roomTimer = null; } }
 
-function pollRooms(){
-  var p = (lobbyPeer && lobbyPeer.open) ? lobbyPeer : ((hostPeer && hostPeer.open) ? hostPeer : null);
-  if (!p || !p.listAllPeers || $('setup').hidden) return;
-  try { p.listAllPeers(function(ids){ renderRooms(ids); }); } catch(e){}
+function roomTopic(id){ return 'handcricket/room/' + id; }
+
+function pruneRooms(){
+  var now = Date.now(), changed = false;
+  Object.keys(rooms).forEach(function(k){
+    if (now - rooms[k].ts > 120000) { delete rooms[k]; changed = true; }
+  });
+  if (changed) renderRooms(); else if (!Object.keys(rooms).length) renderRooms();
 }
 
-function renderRooms(ids){
+function renderRooms(){
   var list = $('roomList'); if (!list) return;
-  var rooms = [];
-  (ids || []).forEach(function(id){
-    if ((lobbyPeer && id === lobbyPeer.id) || (hostPeer && id === hostPeer.id)) return;
-    var r = parseRoomId(id);
-    if (r) rooms.push(r);
-  });
-  var key = rooms.map(function(r){ return r.id; }).join(',');
-  var L = OU[S.lang];
+  var L = OU[S.lang], arr = Object.keys(rooms).map(function(k){ return rooms[k]; });
+  arr.sort(function(a,b){ return b.ts - a.ts; });
+  var key = arr.map(function(r){ return r.id; }).join(',');
   list.innerHTML = '';
-  if (!rooms.length) {
-    var d = document.createElement('div');
-    d.className = 'dim'; d.style.fontSize = '17px'; d.textContent = L.noRooms;
-    list.appendChild(d);
+  if (!arr.length) {
+    var d = document.createElement('div'); d.className = 'dim'; d.style.fontSize = '17px';
+    d.textContent = L.noRooms; list.appendChild(d);
   }
-  rooms.forEach(function(r){
+  arr.forEach(function(r){
     var hostTeam = TEAMS[r.team] ? tn(r.team, S.lang) : '?';
-    var myTeam = tn(S.myTeam, S.lang);
-    var btn = document.createElement('button');
-    btn.className = 'secondary';
-    btn.textContent = r.name + ' — ' + hostTeam + ' vs ' + myTeam;
-    btn.setAttribute('aria-label', fmt(L.roomAria, { name:r.name, team1:hostTeam, team2:myTeam }));
-    btn.addEventListener('click', function(){ joinPeerId(r.id); });
-    list.appendChild(btn);
+    var btns = document.createElement('button');
+    btns.className = 'card';
+    var when = new Date(r.ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    var line = fmt(L.roomMeta, { inn:r.innings, ov:r.overs, wk:r.wickets, tm:r.timer });
+    btns.innerHTML = '<span class="av">' + (r.host || 'H').charAt(0).toUpperCase() + '</span>' +
+      '<span class="txt"><b></b><span></span><span></span></span>';
+    btns.querySelector('b').textContent = r.host;
+    var spans = btns.querySelectorAll('.txt span');
+    spans[0].textContent = hostTeam + ' — ' + line;
+    spans[1].textContent = fmt(L.roomJoins, { n:(r.joiners || 1), t:when });
+    btns.setAttribute('aria-label', fmt(L.roomAria, { name:r.host, team1:hostTeam, inn:r.innings, ov:r.overs, wk:r.wickets, tm:r.timer, n:(r.joiners||1), t:when }));
+    btns.addEventListener('click', function(){ joinRoomById(r.id); });
+    list.appendChild(btns);
   });
-  $('listStatus').textContent = rooms.length ? fmt(L.roomsCount, { n:rooms.length }) : '';
+  if (arr.length) setListStatus(fmt(L.roomsCount, { n:arr.length }));
   if (lastRoomsKey && key !== lastRoomsKey) {
-    var fresh = rooms.filter(function(r){ return lastRoomsKey.indexOf(r.id) < 0; });
+    var fresh = arr.filter(function(r){ return lastRoomsKey.indexOf(r.id) < 0; });
     if (fresh.length) {
       var f = fresh[0];
-      say(fmt(OU.hi.newRoom, { name:f.name, team1:tn(f.team,'hi'), team2:tn(S.myTeam,'hi') }),
-          fmt(OU.rom.newRoom, { name:f.name, team1:tn(f.team,'en'), team2:tn(S.myTeam,'en') }),
-          fmt(OU.en.newRoom, { name:f.name, team1:tn(f.team,'en'), team2:tn(S.myTeam,'en') }));
+      say(fmt(OU.hi.newRoom, { name:f.host, team1:tn(f.team,'hi'), team2:tn(S.myTeam,'hi') }),
+          fmt(OU.rom.newRoom, { name:f.host, team1:tn(f.team,'en'), team2:tn(S.myTeam,'en') }),
+          fmt(OU.en.newRoom, { name:f.host, team1:tn(f.team,'en'), team2:tn(S.myTeam,'en') }));
     }
   }
   lastRoomsKey = key;
 }
+var lastRoomsKey = '';
 
-function createRoom(tries){
-  tries = tries || 0;
-  var code = newRoomCode();
-  var name = ($('myname') && $('myname').value || 'Host').trim() || 'Host';
-  var priv = !!($('priv') && $('priv').checked);
-  if (hostPeer) { try { hostPeer.destroy(); } catch(e){} hostPeer = null; }
-  var p;
-  try { p = new Peer(roomPeerId(code, S.myTeam, name, priv), { debug:0 }); } catch(e){ setRoomInfo(OU[S.lang].netErr); return; }
-  hostPeer = p;
-  p.on('open', function(){
-    if (p !== hostPeer) return;
-    S.isHost = true; S.mySide = 'a'; S.mode = 'online'; myRoomCode = code;
-    if (priv) {
-      setRoomInfo(fmt(OU[S.lang].waiting, { code:code }));
-      say(fmt(OU.hi.waiting, { code:code }), fmt(OU.rom.waiting, { code:code }), fmt(OU.en.waiting, { code:code }));
-    } else {
-      setRoomInfo(fmt(OU[S.lang].roomLive, { code:code }));
-      say(fmt(OU.hi.roomLive, { code:code }), fmt(OU.rom.roomLive, { code:code }), fmt(OU.en.roomLive, { code:code }));
-      startRoomList();
-    }
-  });
-  p.on('connection', function(c){ conn = c; wireConn(); });
-  p.on('call', function(call){ mediaCall = call; call.answer(localStream || undefined); attachRemote(call); });
-  p.on('error', function(err){
-    if (p !== hostPeer) return;
-    if (err && err.type === 'unavailable-id' && tries < 3) { try { p.destroy(); } catch(e){} hostPeer = null; createRoom(tries + 1); return; }
-    if (err && err.type === 'network') setRoomInfo(OU[S.lang].netErr);
-  });
-}
-
-function joinPeerId(id){
-  var go = function(){
-    S.mode = 'online'; S.isHost = false; S.mySide = 'b';
-    setRoomInfo(OU[S.lang].joining);
-    conn = lobbyPeer.connect(id, { reliable:true });
-    wireConn();
+// ===== host =====
+function createRoom(){
+  var name = ($('myname').value || S.name || '').trim() || OU[S.lang].defaultName;
+  var st = {
+    innings: Number($('innings').value), overs: Number($('overs').value),
+    wickets: Number($('wickets').value), timer: Number($('timer').value)
   };
-  if (lobbyPeer && !lobbyPeer.destroyed && lobbyPeer.open) go(); else ensureLobby(go);
+  var id = String(1000 + Math.floor(Math.random() * 9000));
+  var priv = !!$('priv').checked;
+  myRoom = { id:id, host:name, team:S.myTeam, innings:st.innings, overs:st.overs,
+             wickets:st.wickets, timer:st.timer, joiners:1, ts:Date.now(), priv:priv };
+  S.settings = st; S.isHost = true; S.mySide = 'a'; S.mode = 'online'; S.roomId = id;
+  mqttConnect(function(){
+    client.subscribe(roomTopic(id), { qos:0 });
+    if (!priv) client.subscribe(TOPIC_ROOMS, { qos:0 });
+    if (pubTimer) clearInterval(pubTimer);
+    if (!priv) {
+      publishRoom();
+      pubTimer = setInterval(publishRoom, 5000);
+    }
+    showScreen('sTeam');
+    var txt = priv ? fmt(OU[S.lang].waiting, { code:id }) : fmt(OU[S.lang].roomLive, { code:id });
+    setListStatus(txt);
+    say(fmt(OU.hi.waiting, { code:id }), fmt(OU.rom.waiting, { code:id }), fmt(OU.en.waiting, { code:id }));
+    $('go').textContent = STR[S.lang].waitReady;
+  });
+}
+function publishRoom(){
+  if (!myRoom || !mqttUp) return;
+  myRoom.ts = Date.now();
+  mqttPub(TOPIC_ROOMS, { id:myRoom.id, host:myRoom.host, team:myRoom.team, innings:myRoom.innings,
+    overs:myRoom.overs, wickets:myRoom.wickets, timer:myRoom.timer, joiners:myRoom.joiners, ts:myRoom.ts });
 }
 
-function joinRoom(){
+// ===== guest =====
+function joinRoomById(id){
+  S.mode = 'online'; S.isHost = false; S.mySide = 'b'; S.roomId = id;
+  mqttConnect(function(){
+    client.subscribe(roomTopic(id), { qos:0 });
+    setListStatus(OU[S.lang].joining);
+    say(OU.hi.joining, OU.rom.joining, OU.en.joining);
+    mqttPub(roomTopic(id), { type:'join', from:myId, name:(S.name || OU[S.lang].defaultName), team:S.myTeam });
+  });
+  showScreen('sTeam');
+  $('go').textContent = STR[S.lang].waitReady;
+}
+function joinRoomCode(){
   var code = ($('code').value || '').replace(/[^0-9]/g, '');
-  if (code.length < 4) { setRoomInfo(OU[S.lang].noRoom); return; }
-  joinPeerId('hcp-' + code);
+  if (code.length < 4) { setListStatus(OU[S.lang].noRoom); return; }
+  joinRoomById(code);
 }
 
-// ===== voice (WebRTC audio over the same peer connection) =====
+// ===== signalling messages =====
+function onMqtt(topic, payload){
+  var msg; try { msg = JSON.parse(payload.toString()); } catch(e){ return; }
+  if (topic === TOPIC_ROOMS) {
+    if (!msg.id || msg.id === S.roomId) return;
+    rooms[msg.id] = msg; renderRooms(); return;
+  }
+  if (!myRoom || topic !== roomTopic(myRoom.id)) {
+    if (topic.indexOf('handcricket/room/') === 0 && !myRoom) handleGuestSignal(msg);
+    return;
+  }
+  handleHostSignal(msg);
+}
+
+function handleHostSignal(msg){
+  if (msg.type === 'join') {
+    oppName = msg.name || 'Guest';
+    myRoom.joiners = 2; publishRoom();
+    startPeer(true, function(){});
+    sendTo('hello', { team:msg.team, name:oppName });
+  } else if (msg.type === 'answer' && pc) {
+    pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).catch(function(){});
+  } else if (msg.type === 'ice' && pc && msg.cand) {
+    pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function(){});
+  }
+}
+
+function handleGuestSignal(msg){
+  if (msg.type === 'offer' && !pc) {
+    startPeer(false, function(){});
+    pc.setRemoteDescription(new RTCSessionDescription(msg.sdp)).then(function(){
+      return pc.createAnswer();
+    }).then(function(ans){
+      return pc.setLocalDescription(ans).then(function(){
+        mqttPub(roomTopic(S.roomId), { type:'answer', from:myId, sdp:{ type:ans.type, sdp:ans.sdp } });
+      });
+    }).catch(function(){});
+  } else if (msg.type === 'ice' && pc && msg.cand) {
+    pc.addIceCandidate(new RTCIceCandidate(msg.cand)).catch(function(){});
+  } else if (msg.type === 'hello' && !pc) {
+    // host ne hello bheja par offer nahi mila: dobara join
+    mqttPub(roomTopic(S.roomId), { type:'join', from:myId, name:(S.name || 'Khiladi'), team:S.myTeam });
+  }
+}
+
+function startPeer(isHost, cb){
+  if (pc) { cb(); return; }
+  pc = new RTCPeerConnection(ICE);
+  pc.onicecandidate = function(e){
+    if (e.candidate) mqttPub(roomTopic(S.roomId), { type:'ice', from:myId, cand:e.candidate.toJSON() });
+  };
+  pc.ontrack = function(e){
+    remoteStream = e.streams[0];
+    var a = $('remoteAudio');
+    if (!a) { a = document.createElement('audio'); a.id = 'remoteAudio'; a.autoplay = true; a.setAttribute('playsinline',''); document.body.appendChild(a); }
+    a.srcObject = remoteStream; a.play().catch(function(){});
+  };
+  pc.onconnectionstatechange = function(){
+    if (pc && (pc.connectionState === 'failed' || pc.connectionState === 'disconnected')) {
+      setListStatus(OU[S.lang].oppLeft);
+    }
+  };
+  if (isHost) {
+    dc = pc.createDataChannel('game', { ordered:true });
+    wireDc();
+    startMic(function(stream){
+      if (stream) stream.getTracks().forEach(function(t){ pc.addTrack(t, stream); });
+      pc.createOffer().then(function(off){
+        return pc.setLocalDescription(off).then(function(){
+          mqttPub(roomTopic(S.roomId), { type:'offer', from:myId, sdp:{ type:off.type, sdp:off.sdp } });
+        });
+      }).catch(function(){});
+    });
+  } else {
+    pc.ondatachannel = function(e){ dc = e.channel; wireDc(); };
+    startMic(function(stream){
+      if (stream) stream.getTracks().forEach(function(t){ pc.addTrack(t, stream); });
+    });
+  }
+  cb();
+}
+
+function wireDc(){
+  dc.onopen = function(){
+    $('mic').hidden = false;
+    if (!S.isHost) sendTo('hello', { team:S.myTeam, name:(S.name || 'Khiladi') });
+  };
+  dc.onmessage = function(e){
+    var d; try { d = JSON.parse(e.data); } catch(err){ return; }
+    onNet(d);
+  };
+  dc.onclose = function(){ say(OU.hi.oppLeft, OU.rom.oppLeft, OU.en.oppLeft); };
+}
+function sendTo(t, extra){
+  if (!dc || dc.readyState !== 'open') return;
+  var o = { t:t }; if (extra) for (var k in extra) o[k] = extra[k];
+  try { dc.send(JSON.stringify(o)); } catch(e){}
+}
+
+// ===== game messages over the data channel =====
+function onNet(d){
+  if (!d || !d.t) return;
+  if (d.t === 'hello') {
+    if (S.isHost) {
+      S.cpuTeam = d.team; oppName = d.name || oppName;
+      startOnlineMatch();
+      sendTo('welcome', { hostTeam:S.myTeam, guestTeam:S.cpuTeam, settings:S.settings, hostName:S.name });
+    } else {
+      S.cpuTeam = d.team;
+    }
+  } else if (d.t === 'welcome') {
+    S.settings = d.settings || S.settings;
+    applyRules();
+    startOnlineMatchAsGuest(d.hostTeam, d.guestTeam);
+  } else if (d.t === 'pick') {
+    if (S.isHost) { theirPickThisBall = d.n; resolveIfReady(); }
+  } else if (d.t === 'ball') {
+    if (S.isHost) return;
+    V = d.v; render();
+    announceBall(d.ev);
+    if (d.finished) { $('again').hidden = false; $('cardBtn').hidden = false; $('again').focus(); }
+    else if (d.ev.inningsEnd) { $('cardBtn').hidden = false; }
+    if (V.phase === 'batting') startTurnTimer();
+  } else if (d.t === 'again') {
+    if (S.isHost) { startOnlineMatch(); sendTo('welcome', { hostTeam:S.myTeam, guestTeam:S.cpuTeam, settings:S.settings, hostName:S.name }); }
+  }
+}
+
+function applyRules(){
+  if (!S.settings) S.settings = { innings:2, overs:2, wickets:11, timer:20 };
+  RULES.maxBalls = Math.max(1, S.settings.overs) * 6;
+  RULES.maxWickets = Math.max(1, S.settings.wickets);
+  $('userBalls').textContent = '0 / ' + RULES.maxBalls;
+}
+
+function startOnlineMatch(){
+  applyRules();
+  M = newMatch(S.myTeam, S.cpuTeam);
+  M.phase = 'batting'; M.batSide = 'a'; M.innNo = 1;
+  V = viewFromMatch(M);
+  $('result').hidden = true; $('result').textContent = '';
+  $('again').hidden = true; $('cardBtn').hidden = true; $('cardBox').hidden = true;
+  showScreen('sMatch');
+  render(); announceStart();
+  var b = document.querySelector('button.num'); if (b) b.focus();
+}
+function startOnlineMatchAsGuest(hostTeam, guestTeam){
+  applyRules();
+  V = { aTeam:hostTeam, bTeam:guestTeam, batSide:'a', innNo:1,
+        batRuns:0, batWickets:0, batBalls:0, striker:0,
+        firstSide:null, firstRuns:0, firstWickets:0, firstBalls:0,
+        target:null, need:null, phase:'batting', result:null, aRuns:0, bRuns:0, wkA:0, wkB:0 };
+  $('result').hidden = true; $('again').hidden = true; $('cardBtn').hidden = true; $('cardBox').hidden = true;
+  showScreen('sMatch');
+  render(); announceStart();
+  startTurnTimer();
+}
+
+function netPick(n){
+  myPickThisBall = n;
+  stopTurnTimer();
+  if (S.isHost) resolveIfReady();
+  else { sendTo('pick', { n:n }); say(OU.hi.waitPick, OU.rom.waitPick, OU.en.waitPick); }
+}
+function resolveIfReady(){
+  if (myPickThisBall === null || theirPickThisBall === null) return;
+  var pickA = myPickThisBall, pickB = theirPickThisBall;
+  myPickThisBall = null; theirPickThisBall = null;
+  var ev = playBall(M, pickA, pickB);
+  if (ev.finished) endMatch(M);
+  V = viewFromMatch(M);
+  render();
+  announceBall(ev);
+  sendTo('ball', { ev:ev, v:V, finished:!!ev.finished });
+  if (ev.finished) { $('again').hidden = false; $('cardBtn').hidden = false; renderCard(); $('again').focus(); }
+  else if (ev.inningsEnd) { $('cardBtn').hidden = false; renderCard(); }
+  if (V.phase === 'batting') startTurnTimer();
+}
+
+// ===== voice =====
 function startMic(cb){
   if (localStream) { cb(localStream); return; }
   if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { cb(null); return; }
@@ -823,15 +1156,6 @@ function startMic(cb){
   }).catch(function(){
     say(OU.hi.micDenied, OU.rom.micDenied, OU.en.micDenied);
     cb(null);
-  });
-}
-function attachRemote(call){
-  if (!call) return;
-  call.on('stream', function(stream){
-    var a = $('remoteAudio');
-    if (!a) { a = document.createElement('audio'); a.id = 'remoteAudio'; a.autoplay = true; a.setAttribute('playsinline',''); document.body.appendChild(a); }
-    a.srcObject = stream;
-    a.play().catch(function(){});
   });
 }
 function toggleMic(){
@@ -845,26 +1169,117 @@ function toggleMic(){
   });
 }
 
+// ===== turn timer =====
+var turnTimer = null, turnLeft = 0;
+function startTurnTimer(){
+  stopTurnTimer();
+  if (!S.settings || !S.settings.timer) { $('timerRow').hidden = true; return; }
+  turnLeft = S.settings.timer;
+  $('timerRow').hidden = false;
+  $('timerVal').textContent = turnLeft + 's';
+  turnTimer = setInterval(function(){
+    turnLeft--;
+    $('timerVal').textContent = (turnLeft > 0 ? turnLeft : 0) + 's';
+    if (turnLeft <= 0) {
+      stopTurnTimer();
+      say(OU.hi.timeUp, OU.rom.timeUp, OU.en.timeUp);
+      onPick(1 + Math.floor(Math.random() * 6));
+    }
+  }, 1000);
+}
+function stopTurnTimer(){
+  if (turnTimer) { clearInterval(turnTimer); turnTimer = null; }
+  $('timerRow').hidden = true;
+}
+
+// ===== practice =====
+function startPractice(){
+  S.mode = 'practice'; S.mySide = 'a'; S.isHost = true;
+  applyRules();
+  M = newMatch(S.myTeam, S.cpuTeam);
+  M.phase = 'batting'; M.batSide = 'a'; M.innNo = 1;
+  V = viewFromMatch(M);
+  $('result').hidden = true; $('result').textContent = '';
+  $('again').hidden = true; $('cardBtn').hidden = true; $('cardBox').hidden = true;
+  $('mic').hidden = true;
+  showScreen('sMatch');
+  render(); announceStart();
+  var b = document.querySelector('button.num'); if (b) b.focus();
+  startTurnTimer();
+}
+
+function onPick(n){
+  if (!V || V.phase !== 'batting') return;
+  if (S.mode === 'practice') {
+    stopTurnTimer();
+    var cpu = 1 + Math.floor(Math.random() * 6);
+    var pickA = (M.batSide === 'a') ? n : cpu;
+    var pickB = (M.batSide === 'a') ? cpu : n;
+    afterBall(playBall(M, pickA, pickB));
+    if (V.phase === 'batting') startTurnTimer();
+  } else {
+    netPick(n);
+  }
+}
+
 // ===== wiring =====
-$('modePractice').addEventListener('click', function(){
-  S.mode = 'practice';
-  $('cpuTeams').hidden = false; $('hCpu').hidden = false; $('go').hidden = false;
-  $('onlineBox').hidden = true;
-  say('प्रैक्टिस मोड। अपनी टीम चुनो, फिर कंप्यूटर की टीम।', 'Practice mode. Apni team chuno, phir computer ki team.', 'Practice mode. Choose your team, then the computer team.');
+function saveProfile(){ try { localStorage.setItem('hc_name', S.name || ''); localStorage.setItem('hc_level', String(S.level)); } catch(e){} }
+function loadProfile(){
+  try {
+    S.name = localStorage.getItem('hc_name') || '';
+    S.level = Number(localStorage.getItem('hc_level') || 1) || 1;
+  } catch(e){ S.name = ''; S.level = 1; }
+}
+
+$('back').addEventListener('click', goBack);
+
+$('nameGo').addEventListener('click', function(){
+  var v = ($('nameInput').value || '').trim();
+  S.name = v || OU[S.lang].defaultName;
+  saveProfile();
+  applyLang();
+  showScreen('sHome');
+  say('नमस्ते ' + S.name + '। क्या खेलना है?', 'Namaste ' + S.name + '. Kya khelna hai?', 'Hello ' + S.name + '. What do you want to play?');
 });
-$('modeOnline').addEventListener('click', function(){
-  S.mode = 'online';
-  $('cpuTeams').hidden = true; $('hCpu').hidden = true; $('go').hidden = true;
-  $('onlineBox').hidden = false;
-  startLobby();
-  say('ऑनलाइन मोड। अपनी टीम चुनो, फिर रूम बनाओ या कोड से जुड़ो।', 'Online mode. Apni team chuno, phir room banao ya code se judo.', 'Online mode. Choose your team, then create a room or join with a code.');
+$('whoami').addEventListener('click', function(){
+  $('nameInput').value = S.name || '';
+  showScreen('sName');
+  $('nameInput').focus();
 });
-$('createRoom').addEventListener('click', function(){ createRoom(0); });
-$('joinRoom').addEventListener('click', joinRoom);
+$('btnPractice').addEventListener('click', function(){
+  S.mode = 'practice'; $('cpuWrap').hidden = false;
+  showScreen('sTeam');
+  $('go').textContent = STR[S.lang].go;
+  say(OU.hi.practice, OU.rom.practice, OU.en.practice);
+});
+$('btnOnline').addEventListener('click', function(){
+  S.mode = 'online'; $('cpuWrap').hidden = true;
+  showScreen('sRooms'); startRoomList();
+  say(OU.hi.rooms, OU.rom.rooms, OU.en.rooms);
+});
+$('btnTeam').addEventListener('click', function(){
+  S.mode = 'online'; $('cpuWrap').hidden = true;
+  showScreen('sRooms'); startRoomList();
+  say(OU.hi.rooms, OU.rom.rooms, OU.en.rooms);
+});
+$('newRoomBtn').addEventListener('click', function(){
+  $('myname').value = S.name || '';
+  showScreen('sSettings');
+  $('hSettings').focus();
+});
+$('createRoom').addEventListener('click', createRoom);
+$('joinRoom').addEventListener('click', joinRoomCode);
 $('go').addEventListener('click', function(){
-  if (S.cpuTeam === -1) S.cpuTeam = Math.floor(Math.random() * TEAMS.length);
-  if (S.cpuTeam === S.myTeam) S.cpuTeam = (S.cpuTeam + 1) % TEAMS.length;
-  startPractice();
+  if (S.mode === 'practice') {
+    if (S.cpuTeam === -1) S.cpuTeam = Math.floor(Math.random() * TEAMS.length);
+    if (S.cpuTeam === S.myTeam) S.cpuTeam = (S.cpuTeam + 1) % TEAMS.length;
+    S.settings = S.settings || { innings:2, overs:2, wickets:11, timer:20 };
+    startPractice();
+  } else {
+    // online: host match shuru kare jab guest jud jaye
+    if (S.isHost && dc && dc.readyState === 'open') { startOnlineMatch(); sendTo('welcome', { hostTeam:S.myTeam, guestTeam:S.cpuTeam, settings:S.settings, hostName:S.name }); }
+    else say(OU.hi.waitOpp, OU.rom.waitOpp, OU.en.waitOpp);
+  }
 });
 $('pad').addEventListener('click', function(e){
   var b = e.target.closest('button.num'); if (b) onPick(Number(b.getAttribute('data-n')));
@@ -880,37 +1295,25 @@ $('voice').addEventListener('click', function(){
   if (S.voiceOn && lastLine) say(lastLine.hi, lastLine.rom, lastLine.en);
 });
 $('mic').addEventListener('click', toggleMic);
-$('lang').addEventListener('click', function(){
-  S.lang = (S.lang === 'hi') ? 'en' : (S.lang === 'en' ? 'rom' : 'hi');
-  applyLang();
-  say('भाषा: हिन्दी', 'Bhasha: Hinglish', 'Language: English');
-});
 $('again').addEventListener('click', function(){
   if (S.mode === 'online') {
-    if (S.isHost) {
-      M = newMatch(S.myTeam, S.cpuTeam); M.phase = 'batting'; M.batSide = 'a'; M.innNo = 1;
-      V = viewFromMatch(M);
-      $('result').hidden = true; $('again').hidden = true; $('cardBox').hidden = true;
-      netSend({ t:'welcome', hostTeam:S.myTeam, guestTeam:S.cpuTeam });
-      render(); announceStart();
-      var b = document.querySelector('button.num'); if (b) b.focus();
-    } else {
-      netSend({ t:'again' });
-      $('again').hidden = true;
-    }
-  } else {
-    startPractice();
-  }
+    if (S.isHost) { startOnlineMatch(); sendTo('welcome', { hostTeam:S.myTeam, guestTeam:S.cpuTeam, settings:S.settings, hostName:S.name }); }
+    else { sendTo('again', {}); $('again').hidden = true; }
+  } else startPractice();
 });
+$('tabFree').addEventListener('click', function(){ $('tabFree').classList.add('on'); $('tabLive').classList.remove('on'); renderRooms(); });
+$('tabLive').addEventListener('click', function(){ $('tabLive').classList.add('on'); $('tabFree').classList.remove('on'); renderRooms(); });
 
-// offline
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function(){ navigator.serviceWorker.register('./sw.js').catch(function(){}); });
 }
 
-applyLiveMode();
-buildTeams();
+// ===== boot =====
+loadProfile();
 applyLang();
+applyLiveMode();
+if (!S.name) { showScreen('sName'); }
+else { showScreen('sHome'); }
 </script>
 </body>
 </html>

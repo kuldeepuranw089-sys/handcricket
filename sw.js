@@ -1,6 +1,6 @@
 /* Hand Cricket - offline cache. Bump CACHE when files change. */
-var CACHE = 'handcricket-v6';
-var FILES = ['./', './index.html', './manifest.webmanifest', './peerjs.min.js'];
+var CACHE = 'handcricket-v7';
+var FILES = ['./', './index.html', './manifest.webmanifest', './mqtt.min.js'];
 
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(CACHE).then(function (c) { return c.addAll(FILES); }).then(function () { return self.skipWaiting(); }));
