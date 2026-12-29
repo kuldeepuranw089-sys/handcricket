@@ -1114,6 +1114,7 @@ function handleHostSignal(msg){
     oppId = msg.from;
     oppName = msg.name || 'Guest';
     S.cpuTeam = (typeof msg.team === 'number') ? msg.team : S.cpuTeam;
+    if (S.cpuTeam === S.myTeam) S.cpuTeam = (S.cpuTeam + 1) % TEAMS.length;   // dono ki team alag rahe
     myRoom.joiners = 2; publishRoom();
     // voice: best effort (game iske bina bhi chalega)
     startPeer(true, function(){});

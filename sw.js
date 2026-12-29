@@ -1,5 +1,5 @@
 /* Hand Cricket service worker. Network-first for pages, cache-first for assets. */
-var CACHE = 'handcricket-v16';
+var CACHE = 'handcricket-v17';
 var FILES = ['./', './index.html', './manifest.webmanifest', './mqtt.min.js',
              './icon-192.png', './icon-512.png', './icon-maskable-512.png'];
 
