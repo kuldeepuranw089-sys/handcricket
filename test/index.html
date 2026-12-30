@@ -1171,7 +1171,7 @@ function applyState(st, mine){
   if (!mine) NET.lastStateTs = Date.now();
   NET.hostId = st.hostId || NET.hostId;
   NET.hostName = st.hostName || NET.hostName;
-  var before = memberIds();
+  var before = NET.pubIds || memberIds();
   var beforePlayers = NET.players.map(function(p){ return p.id; });
   NET.players = st.players || [];
   NET.audience = st.audience || [];
@@ -1180,6 +1180,7 @@ function applyState(st, mine){
   NET.phase = st.phase || 'lobby';
   S.mySide = sideOf(myId);
   S.myRole = roleOf(myId);
+  NET.pubIds = memberIds();
   if (!NET.firstState) {
     NET.firstState = true;
     announceRoomSummary();
@@ -1508,6 +1509,14 @@ function hostOnWant(id){
   for (var i=NET.audience.length-1;i>=0;i--) {
     if (NET.audience[i].id === id) { NET.waiting.push(NET.audience.splice(i, 1)[0]); publishState(); return; }
   }
+}
+
+// ===== rules from room settings =====
+function applyRules(){
+  if (!S.settings) S.settings = { innings:2, overs:2, wickets:11, timer:20 };
+  RULES.maxBalls = Math.max(1, S.settings.overs) * 6;
+  RULES.maxWickets = Math.max(1, S.settings.wickets);
+  if ($('userBalls')) $('userBalls').textContent = '0 / ' + RULES.maxBalls;
 }
 
 // ===== match over the network =====
