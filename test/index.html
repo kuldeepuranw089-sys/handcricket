@@ -1,0 +1,2071 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0b0f14">
+<title>हैंड क्रिकेट</title>
+
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#151d27; --ink:#f2f6fb; --dim:#a9b7c6;
+    --accent:#ffd23f; --green:#39d353; --red:#ff5c5c;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);
+    font-family:system-ui,"Noto Sans Devanagari","Segoe UI",Roboto,sans-serif;}
+  body{padding:14px 14px 40px;max-width:640px;margin:0 auto}
+  h1{font-size:25px;margin:4px 0 8px}
+  h2{font-size:19px;margin:16px 0 8px;color:var(--ink)}
+  .board{background:var(--panel);border-radius:14px;padding:12px 14px;margin-bottom:12px}
+  .row{display:flex;justify-content:space-between;gap:10px;font-size:17px;margin:4px 0}
+  .row b{font-size:18px;text-align:right}
+  .dim{color:var(--dim)}
+  #status{font-size:19px;line-height:1.45;min-height:54px;margin:8px 0 0;
+    border-top:1px solid #253140;padding-top:8px}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+  button{
+    font-family:inherit;font-size:20px;font-weight:700;color:var(--ink);
+    background:#1e2a38;border:2px solid #33465c;border-radius:16px;
+    padding:16px 14px;min-height:64px;width:100%;cursor:pointer;
+  }
+  button:active{background:#27384a}
+  button:focus-visible{outline:4px solid var(--accent);outline-offset:3px}
+  .num{font-size:38px;line-height:1;min-height:92px}
+  .num small{display:block;font-size:15px;font-weight:600;color:var(--dim);margin-top:6px}
+  .secondary{background:#111a23;border-color:#2a3a4d;font-size:17px;min-height:56px;margin:8px 0}
+  .wide{grid-column:1 / -1}
+  #result{background:#132b1c;border:2px solid #2f6b40;border-radius:14px;
+    padding:12px 14px;margin:12px 0;font-size:19px;line-height:1.5}
+  .teams{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .opt{display:flex;align-items:center;gap:10px;background:#1e2a38;border:2px solid #33465c;
+    border-radius:14px;padding:14px 12px;font-size:18px;font-weight:600;min-height:60px}
+  .opt input{width:22px;height:22px;accent-color:var(--accent);flex:0 0 auto}
+  .opt:focus-within{outline:4px solid var(--accent);outline-offset:3px}
+  .opt.on{border-color:var(--accent);background:#26313f}
+  #cardBox{background:var(--panel);border-radius:14px;padding:10px 14px;margin:10px 0;font-size:16px}
+  #cardBox .b{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid #253140}
+  #cardBox .b:last-child{border-bottom:none}
+  #cardBox .out{color:var(--dim)}
+
+  /* --- app shell --- */
+  html,body{height:100%}
+  body{display:flex;flex-direction:column;padding:0;max-width:640px;margin:0 auto;overflow:hidden}
+  #topbar{display:flex;align-items:center;gap:10px;padding:8px 12px;background:#101821;
+    border-bottom:1px solid #22303f;flex:0 0 auto}
+  #topbar button{width:auto;min-height:44px;padding:6px 12px;font-size:16px;border-radius:12px;
+    background:#1b2632;border:2px solid #2c3d4f}
+  #topbar .who{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left}
+  #topbar .who b{font-size:17px}
+  #topbar .who span{font-size:13px;color:var(--dim)}
+  .screen{flex:1 1 auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:14px 14px 28px}
+  #logo{display:flex;align-items:center;justify-content:center;gap:10px;font-size:34px;font-weight:900;
+    letter-spacing:1px;margin:26px 0 30px;color:#ffe08a;text-shadow:0 3px 0 #7a4b00}
+  #logo .ball{color:#ff4d4d;font-size:30px}
+  .big{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;
+    min-height:96px;padding:16px 18px;margin:0 0 14px;border-radius:20px;border:none;font-size:22px}
+  .big b{font-size:22px}
+  .big span{font-size:15px;font-weight:500;opacity:.9}
+  .green{background:linear-gradient(180deg,#2f9e44,#1f7a33);border:2px solid #48c76a}
+  .red{background:linear-gradient(180deg,#c92a2a,#961d1d);border:2px solid #ff6b6b}
+  .blue{background:linear-gradient(180deg,#1c62c9,#14488f);border:2px solid #4d8cff}
+  .tabs{display:flex;gap:8px;margin:6px 0 14px}
+  .tab{flex:1;min-height:48px;font-size:17px;background:#1b2632;border:2px solid #2c3d4f;border-radius:14px}
+  .tab.on{background:#fff;color:#101821;border-color:#fff}
+  .card{display:flex;gap:12px;align-items:center;width:100%;text-align:left;background:#1b2632;
+    border:2px solid #2c3d4f;border-radius:18px;padding:12px 14px;margin:0 0 12px}
+  .card .av{width:52px;height:52px;border-radius:14px;background:#5f3dc4;color:#fff;
+    display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;flex:0 0 auto}
+  .card .txt{flex:1;min-width:0}
+  .card .txt b{display:block;font-size:18px}
+  .card .txt span{display:block;font-size:14px;color:var(--dim);margin-top:2px}
+  input,select{font-family:inherit;font-size:18px;padding:12px;width:100%;border-radius:12px;
+    border:2px solid #33465c;background:#1e2a38;color:#f2f6fb;margin:0 0 12px}
+  label{display:block;font-size:16px;color:var(--dim);margin:10px 0 6px}
+  .opt{margin:10px 0}
+  #updateBar{display:flex;align-items:center;gap:10px;background:#ffd23f;color:#101821;
+    padding:10px 12px;font-size:16px;font-weight:700}
+  #updateBar button{width:auto;min-height:40px;background:#101821;color:#ffd23f;border:none;padding:6px 14px}
+  #talk{font-size:19px;min-height:64px}
+  #talk.on{background:linear-gradient(180deg,#c92a2a,#8f1d1d);border-color:#ff8b8b}
+  #rosterList .card{margin-bottom:8px}
+  .card[disabled]{opacity:.55}
+  [hidden]{display:none !important}
+</style>
+</head>
+<body>
+<header id="topbar" hidden>
+  <button id="back" aria-label="Back">&#8592;</button>
+  <button id="whoami" class="who"><b id="pname">खिलाड़ी</b><span id="plevel">लेवल 1</span></button>
+  <button id="sound" aria-label="Sound on">&#128266;</button>
+  <button id="lang">भाषा</button>
+</header>
+
+<div id="updateBar" hidden>
+  <span id="updateText">New version available</span>
+  <button id="updateBtn">Reload</button>
+</div>
+
+<section id="sName" class="screen">
+  <h1 id="nameTitle">अपना नाम लिखो</h1>
+  <input id="nameInput" maxlength="14" autocomplete="off" aria-label="Your name" placeholder="Your name">
+  <button id="nameGo" class="big green">शुरू करो</button>
+</section>
+
+<section id="sHome" class="screen" hidden>
+  <div id="logo" aria-label="Hand Cricket"><span>HAND</span><span class="ball">&#9679;</span><span>CRICKET</span></div>
+  <button id="btnPractice" class="big green">
+    <b id="lblP1">कंप्यूटर के साथ खेलो</b><span id="lblP2">ऑफलाइन प्रैक्टिस</span>
+  </button>
+  <button id="btnOnline" class="big red">
+    <b id="lblO1">ऑनलाइन खेलो</b><span id="lblO2">असली खिलाड़ियों के साथ</span>
+  </button>
+  <button id="btnTeam" class="big blue">
+    <b id="lblT1">टीम बनाम टीम</b><span id="lblT2">अपनी टीम के साथ</span>
+  </button>
+</section>
+
+<section id="sRooms" class="screen" hidden>
+  <h1 id="hRooms">रूम</h1>
+  <div class="tabs">
+    <button id="tabFree" class="tab on">फ्री</button>
+    <button id="tabLive" class="tab">लाइव</button>
+  </div>
+  <button id="newRoomBtn" class="big blue">+ नया रूम बनाओ</button>
+  <div id="roomList"></div>
+  <div id="listStatus" class="dim" role="status" aria-live="polite"></div>
+</section>
+
+<section id="sSettings" class="screen" hidden>
+  <h1 id="hSettings">नया रूम</h1>
+  <label for="myname" id="lblName">तुम्हारा नाम</label>
+  <input id="myname" maxlength="14" autocomplete="off">
+  <label for="innings" id="lblInn">इनिंग्स</label>
+  <select id="innings"><option value="1">1 Innings</option><option value="2" selected>2 Innings</option></select>
+  <label for="overs" id="lblOvers">ओवर</label>
+  <select id="overs"><option value="2">2 Overs</option><option value="5">5 Overs</option><option value="6">6 Overs</option><option value="10">10 Overs</option><option value="15">15 Overs</option><option value="20" selected>20 Overs</option></select>
+  <label for="wickets" id="lblWk">विकेट</label>
+  <select id="wickets"><option value="5">5 Wickets</option><option value="8">8 Wickets</option><option value="10" selected>10 Wickets</option><option value="11">11 Wickets</option></select>
+  <label for="timer" id="lblTimer">हर टर्न का समय</label>
+  <select id="timer"><option value="15">15 Seconds</option><option value="20" selected>20 Seconds</option><option value="30">30 Seconds</option></select>
+  <label class="opt" style="margin-top:10px"><input type="checkbox" id="priv"><span id="privLabel">प्राइवेट रूम (सिर्फ कोड से)</span></label>
+  <button id="createRoom" class="big green">रूम बनाओ</button>
+  <label for="code" id="lblCode">रूम कोड से जुड़ो</label>
+  <input id="code" inputmode="numeric" maxlength="6" autocomplete="off">
+  <button id="joinRoom" class="secondary">कोड से जॉइन करो</button>
+</section>
+
+<section id="sLobby" class="screen" hidden>
+  <h1 id="lobbyTitle">Hand Cricket — Team Battles</h1>
+  <div id="lobbyTeams"></div>
+  <div class="card"><span class="av">A</span><span class="txt"><b>Audience</b><span id="audCount">0</span></span></div>
+  <div class="card"><span class="av">W</span><span class="txt"><b>Waiting List</b><span id="waitCount">0</span></span></div>
+  <div id="rosterList"></div>
+  <div id="lobbySettings" class="dim" style="font-size:15px;margin:10px 0"></div>
+  <label for="hostTeam" id="lblHostTeam">Your team</label>
+  <select id="hostTeam"></select>
+  <button id="lobbyStart" class="big green">Start Match</button>
+  <button id="lobbyWant" class="secondary" hidden>खेलना है</button>
+  <button id="lobbyMic" class="secondary">माइक जाँचो</button>
+  <button id="lobbyLeave" class="secondary">रूम छोड़ो</button>
+  <div id="lobbyStatus" class="dim" role="status" aria-live="polite" style="font-size:16px;margin-top:10px"></div>
+</section>
+
+<section id="sTeam" class="screen" hidden>
+  <h1 id="hMy">अपनी टीम चुनो</h1>
+  <div class="teams" id="myTeams" role="radiogroup" aria-labelledby="hMy"></div>
+  <div id="cpuWrap">
+    <h2 id="hCpu">सामने वाली टीम</h2>
+    <div class="teams" id="cpuTeams" role="radiogroup" aria-labelledby="hCpu"></div>
+  </div>
+  <button id="go" class="big green">मैच शुरू करो</button>
+</section>
+
+<section id="sMatch" class="screen" hidden>
+  <div class="board">
+    <div class="row"><span id="whoLabel" class="dim">तैयार</span><span id="phase" class="dim"></span></div>
+    <div class="row"><span id="yourScoreLabel">तेरा स्कोर</span><b id="userScore">0 / 0</b></div>
+    <div class="row"><span id="yourBallsLabel">तेरी गेंद</span><b id="userBalls">0 / 12</b></div>
+    <div class="row" id="cpuRow" hidden><span id="cpuScoreLabel">सामने वाले का स्कोर</span><b id="cpuScore">0 / 0</b></div>
+    <div class="row" id="needRow" hidden><span id="needLabel">जीत के लिए चाहिए</span><b id="needRuns">-</b></div>
+    <div class="row"><span id="strikerLabel">बैटिंग पर</span><b id="striker">-</b></div>
+    <div class="row" id="timerRow" hidden><span id="timerLabel">समय</span><b id="timerVal">-</b></div>
+    <div id="status" role="status" aria-live="polite" aria-atomic="true"></div>
+  </div>
+  <div id="result" hidden></div>
+  <div class="grid" id="pad" role="group" aria-labelledby="padLabel" hidden>
+    <span id="padLabel" class="dim" style="grid-column:1/-1;font-size:16px">नंबर चुनो</span>
+    <button class="num" data-n="1"><span class="d">१</span><small>एक</small></button>
+    <button class="num" data-n="2"><span class="d">२</span><small>दो</small></button>
+    <button class="num" data-n="3"><span class="d">३</span><small>तीन</small></button>
+    <button class="num" data-n="4"><span class="d">४</span><small>चार</small></button>
+    <button class="num" data-n="5"><span class="d">५</span><small>पाँच</small></button>
+    <button class="num" data-n="6"><span class="d">६</span><small>छह</small></button>
+  </div>
+  <button class="secondary" id="cardBtn" hidden>स्कोरकार्ड सुनो</button>
+  <div id="cardBox" hidden></div>
+  <button class="secondary" id="repeat">फिर सुनो</button>
+  <button class="secondary" id="voice">आवाज़: चालू</button>
+  <button class="secondary" id="talk" hidden aria-pressed="false">बोलो (दबाओ)</button>
+  <div id="voiceWho" class="dim" role="status" aria-live="polite" style="font-size:15px;min-height:22px"></div>
+  <button class="secondary" id="again" hidden>फिर खेलो</button>
+</section>
+
+<script src="../mqtt.min.js"></script>
+<script>
+// ===== TEAMS: 10 teams, 11 khiladi. Saare naam banaye hue hain, koi asli khiladi nahi. =====
+var TEAMS = [
+ {hi:'भारत', en:'India', p:[['रोहन वर्मा','Rohan Verma'],['अर्जुन सिंह','Arjun Singh'],['कबीर नायर','Kabir Nair'],['आदित्य राव','Aditya Rao'],['विक्रम जोशी','Vikram Joshi'],['समीर पटेल','Sameer Patel'],['निखिल मेनन','Nikhil Menon'],['राहुल भट्ट','Rahul Bhatt'],['यश देशमुख','Yash Deshmukh'],['मानव कुलकर्णी','Manav Kulkarni'],['अमन चौहान','Aman Chauhan']]},
+ {hi:'ऑस्ट्रेलिया', en:'Australia', p:[['रायन ब्लेक','Ryan Blake'],['लियाम हार्ट','Liam Hart'],['नोआ बेनेट','Noah Bennett'],['ईथन कोल','Ethan Cole'],['जैक रोव','Jack Rowe'],['ओलिवर ग्रांट','Oliver Grant'],['टायलर ब्रूक्स','Tyler Brooks'],['सैम व्हिटेकर','Sam Whitaker'],['डीन हॉलिस','Dean Hollis'],['एरन पाइक','Aaron Pike'],['ल्यूक बैरो','Luke Barrow']]},
+ {hi:'इंग्लैंड', en:'England', p:[['हैरी विल्सन','Harry Wilson'],['जॉर्ज बेल','George Bell'],['टॉम एशवर्थ','Tom Ashworth'],['डैन फोस्टर','Dan Foster'],['चार्ली हेज़','Charlie Hayes'],['ओवेन प्राइस','Owen Price'],['फ्रेड डॉसन','Fred Dawson'],['जो केंबर','Joe Kember'],['एलेक्स मूर','Alex Moore'],['सैम टर्नर','Sam Turner'],['बेन लोरी','Ben Lowry']]},
+ {hi:'पाकिस्तान', en:'Pakistan', p:[['अली रज़ा','Ali Raza'],['हमज़ा शेख','Hamza Sheikh'],['बिलाल अहमद','Bilal Ahmed'],['उस्मान तारिक','Usman Tariq'],['ज़ैन अब्बास','Zain Abbas'],['फहद इक़बाल','Fahad Iqbal'],['इमरान क़ुरैशी','Imran Qureshi'],['साद मलिक','Saad Malik'],['दानिश रऊफ','Danish Rauf'],['काशिफ़ बेग','Kashif Baig'],['नदीम शाह','Nadeem Shah']]},
+ {hi:'मुंबई', en:'Mumbai', p:[['सोहम देशपांडे','Soham Deshpande'],['तन्मय भोसले','Tanmay Bhosle'],['प्रथम सावंत','Pratham Sawant'],['ओंकार शिंदे','Omkar Shinde'],['हर्ष जाधव','Harsh Jadhav'],['नीरज पाटिल','Neeraj Patil'],['सागर कदम','Sagar Kadam'],['विवेक चव्हाण','Vivek Chavan'],['अनिकेत मोरे','Aniket More'],['सिद्धेश परांजपे','Siddhesh Paranjpe'],['रोहित गावडे','Rohit Gavde']]},
+ {hi:'चेन्नई', en:'Chennai', p:[['कार्तिक राघवन','Karthik Raghavan'],['सुरेश बालाजी','Suresh Balaji'],['विग्नेश प्रकाश','Vignesh Prakash'],['अरविंद कुमार','Aravind Kumar'],['मणि सेल्वम','Mani Selvam'],['प्रवीण मूर्ति','Praveen Moorthy'],['दिनेश राजन','Dinesh Rajan'],['गोपी नटराजन','Gopi Natarajan'],['अशोक पिल्लई','Ashok Pillai'],['वेंकट सुब्रमणि','Venkat Subramani'],['हरि कृष्णन','Hari Krishnan']]},
+ {hi:'कोलकाता', en:'Kolkata', p:[['सौरव घोष','Sourav Ghosh'],['अभिजीत दास','Abhijit Das'],['देबाशीष बनर्जी','Debashish Banerjee'],['राणा चटर्जी','Rana Chatterjee'],['प्रतीक सेन','Pratik Sen'],['सुभम मंडल','Subham Mandal'],['अर्णब रॉय','Arnab Roy'],['तपन सरकार','Tapan Sarkar'],['मिथुन बोस','Mithun Bose'],['अंकित मजूमदार','Ankit Majumdar'],['सोमनाथ पाल','Somnath Pal']]},
+ {hi:'बैंगलोर', en:'Bengaluru', p:[['अनूप रेड्डी','Anoop Reddy'],['चिराग हेगड़े','Chirag Hegde'],['नवीन गौड़ा','Naveen Gowda'],['तेजस शेट्टी','Tejas Shetty'],['प्रणव कामथ','Pranav Kamath'],['वरुण हेब्बार','Varun Hebbar'],['अभय शेणॉय','Abhay Shenoy'],['राकेश पूजारी','Rakesh Poojari'],['संदीप आचार्य','Sandeep Acharya'],['लोकेश राव','Lokesh Rao'],['विनय भट','Vinay Bhat']]},
+ {hi:'दिल्ली', en:'Delhi', p:[['ईशान सक्सेना','Ishaan Saxena'],['वैभव मेहरा','Vaibhav Mehra'],['अंशुल तिवारी','Anshul Tiwari'],['नितिन गुप्ता','Nitin Gupta'],['पार्थ अरोड़ा','Parth Arora'],['कुणाल सहगल','Kunal Sahgal'],['मोहित बंसल','Mohit Bansal'],['रजत खन्ना','Rajat Khanna'],['साहिल आहूजा','Sahil Ahuja'],['दीपक यादव','Deepak Yadav'],['अभिषेक तोमर','Abhishek Tomar']]},
+ {hi:'हैदराबाद', en:'Hyderabad', p:[['अक्षय रेड्डी','Akshay Reddy'],['फैज़ खान','Faiz Khan'],['समीर अली','Sameer Ali'],['प्रणय राव','Pranay Rao'],['निखिल चौधरी','Nikhil Chaudhary'],['वामसी कृष्ण','Vamsi Krishna'],['शरत बाबू','Sharath Babu'],['अनिल गौड़','Anil Goud'],['रवि तेजा','Ravi Teja'],['मुजफ्फर हुसैन','Muzaffar Hussain'],['करीम अन्सारी','Kareem Ansari']]}
+];
+
+// ===== TEXT: hi (Devanagari) / rom (same baat, roman letters - Hindi awaaz na mile to) / en =====
+var STR = {
+ hi:{
+  title:'हैंड क्रिकेट', langBtn:'भाषा / Language: हिन्दी',
+  pickYour:'अपनी टीम चुनो', pickCpu:'कंप्यूटर की टीम चुनो', random:'कोई भी टीम (रैंडम)',
+  go:'मैच शुरू करो', again:'फिर खेलो', repeat:'फिर सुनो', cardBtn:'स्कोरकार्ड सुनो',
+  voiceOn:'आवाज़: चालू', voiceOff:'आवाज़: बंद', padLabel:'नंबर चुनो, एक से छह',
+  yourScore:'तेरा स्कोर', yourBalls:'तेरी गेंद', cpuScore:'कंप्यूटर का स्कोर',
+  need:'जीत के लिए चाहिए', striker:'बैटिंग पर', ready:'तैयार',
+  batting:'बैटिंग', bowling:'गेंदबाज़ी', over:'मैच खत्म',
+  youBat:'तू बैटिंग पर है', youBowl:'तू गेंदबाज़ी कर रहा है',
+  cardTitle:'स्कोरकार्ड', notOut:'नाबाद', out:'आउट', runsWord:'रन', ballsWord:'गेंद',
+  nums:['शून्य','एक','दो','तीन','चार','पाँच','छह']
+ },
+ rom:{
+  title:'Hand Cricket', langBtn:'Bhasha / Language: Hinglish',
+  pickYour:'Apni team chuno', pickCpu:'Computer ki team chuno', random:'Koi bhi team (random)',
+  go:'Match shuru karo', again:'Phir khelo', repeat:'Phir suno', cardBtn:'Scorecard sunao',
+  voiceOn:'Awaaz: chalu', voiceOff:'Awaaz: band', padLabel:'Number chuno, ek se chhah',
+  yourScore:'Tera score', yourBalls:'Teri gend', cpuScore:'Computer ka score',
+  need:'Jeet ke liye chahiye', striker:'Batting par', ready:'Taiyar',
+  batting:'Batting', bowling:'Gendbaazi', over:'Match khatam',
+  youBat:'Tu batting par hai', youBowl:'Tu gendbaazi kar raha hai',
+  cardTitle:'Scorecard', notOut:'not out', out:'out', runsWord:'run', ballsWord:'gend',
+  nums:['shunya','ek','do','teen','chaar','paanch','chhah']
+ },
+ en:{
+  title:'Hand Cricket', langBtn:'Language: English',
+  pickYour:'Choose your team', pickCpu:"Choose the computer's team", random:'Any team (random)',
+  go:'Start match', again:'Play again', repeat:'Repeat', cardBtn:'Read scorecard',
+  voiceOn:'Voice: on', voiceOff:'Voice: off', padLabel:'Pick a number, one to six',
+  yourScore:'Your score', yourBalls:'Your balls', cpuScore:"Computer's score",
+  need:'Runs needed to win', striker:'Batting', ready:'Ready',
+  batting:'Batting', bowling:'Bowling', over:'Match over',
+  youBat:'You are batting', youBowl:'You are bowling',
+  cardTitle:'Scorecard', notOut:'not out', out:'out', runsWord:'runs', ballsWord:'balls',
+  nums:['zero','one','two','three','four','five','six']
+ }
+};
+
+// ===== SPEECH SENTENCES (hi / rom / en) =====
+var TP = {
+ hi:{
+  start:'मैच शुरू। {you} बनाम {opp}। {batFirst} दो ओवर, बारह गेंद।',
+  batBall:'{opp} ने {c} डाला। तेरे {u}। {res} कुल {runs} रन, {w} विकेट, {b} गेंद।',
+  bowlBall:'{opp} ने {c} खेला। तेरी गेंद {u}। {res} {opp} के {runs} रन, {w} विकेट, {b} गेंद। {needLine}',
+  runGot:'{u} रन मिले।', outMe:'तू आउट!',
+  runOpp:'{opp} को {c} रन।', outOpp:'{opp} का बल्लेबाज़ आउट!',
+  batterOut:'{name} आउट! {runs} रन, {balls} गेंद। अब {next} आता है।',
+  batterOutLast:'{name} आउट! {runs} रन, {balls} गेंद।',
+  inningsEnd:'पारी खत्म। {bat} के {runs} रन, {w} विकेट, {b} गेंद। {chase} को जीत के लिए {target} रन चाहिए। अब {bowlNow} गेंदबाज़ी कर।',
+  needLine:'जीत के लिए {need} रन चाहिए।',
+  win:'मैच खत्म। तू जीत गया! तेरे {a} रन, {opp} के {b} रन।',
+  lose:'मैच खत्म। {opp} जीत गया। तेरे {a} रन, {opp} के {b} रन।',
+  tie:'मैच बराबर। दोनों के {a} रन।',
+  playAgain:'फिर खेलने के लिए "फिर खेलो" दबाओ।',
+  cardHead:'{team} का स्कोरकार्ड। {runs} रन, {w} विकेट, {b} गेंद।',
+  cardLine:'{name}: {runs} रन, {balls} गेंद, {status}।',
+  cardEnd:'स्कोरकार्ड खत्म।'
+ },
+ rom:{
+  start:'Match shuru. {you} banam {opp}. {batFirst} Do over, barah gend.',
+  batBall:'{opp} ne {c} daala. Tere {u}. {res} Kul {runs} run, {w} wicket, {b} gend.',
+  bowlBall:'{opp} ne {c} khela. Teri gend {u}. {res} {opp} ke {runs} run, {w} wicket, {b} gend. {needLine}',
+  runGot:'{u} run mile.', outMe:'Tu out!',
+  runOpp:'{opp} ko {c} run.', outOpp:'{opp} ka batsman out!',
+  batterOut:'{name} out! {runs} run, {balls} gend. Ab {next} aata hai.',
+  batterOutLast:'{name} out! {runs} run, {balls} gend.',
+  inningsEnd:'Innings khatam. {bat} ke {runs} run, {w} wicket, {b} gend. {chase} ko jeet ke liye {target} run chahiye. Ab {bowlNow} gendbaazi kar.',
+  needLine:'Jeet ke liye {need} run chahiye.',
+  win:'Match khatam. Tu jeet gaya! Tere {a} run, {opp} ke {b} run.',
+  lose:'Match khatam. {opp} jeet gaya. Tere {a} run, {opp} ke {b} run.',
+  tie:'Match baraabar. Dono ke {a} run.',
+  playAgain:'Phir khelne ke liye "Phir khelo" dabao.',
+  cardHead:'{team} ka scorecard. {runs} run, {w} wicket, {b} gend.',
+  cardLine:'{name}: {runs} run, {balls} gend, {status}.',
+  cardEnd:'Scorecard khatam.'
+ },
+ en:{
+  start:'Match started. {you} versus {opp}. {batFirst} {overs} overs, {balls} balls.',
+  batBall:'{opp} bowled {c}. You played {u}. {res} Score {runs} for {w}, off {b}.',
+  bowlBall:'{opp} played {c}. Your ball {u}. {res} {opp} are {runs} for {w}, off {b}. {needLine}',
+  runGot:'{u} runs.', outMe:'You are out!',
+  runOpp:'{opp} get {c} runs.', outOpp:'{opp} batsman is out!',
+  batterOut:'{name} is out. {runs} runs off {balls} balls. {next} comes in.',
+  batterOutLast:'{name} is out. {runs} runs off {balls} balls.',
+  inningsEnd:'Innings over. {bat} made {runs} for {w}, off {b} balls. {chase} need {target} to win. Now {bowlNow} bowls.',
+  needLine:'{need} runs needed to win.',
+  win:'Match over. You win! Your {a}, {opp} {b}.',
+  lose:'Match over. {opp} win. Your {a}, {opp} {b}.',
+  tie:'Match tied. Both made {a}.',
+  playAgain:'Press "Play again" to play another match.',
+  cardHead:'{team} scorecard. {runs} runs for {w}, off {b} balls.',
+  cardLine:'{name}: {runs} runs off {balls} balls, {status}.',
+  cardEnd:'End of scorecard.'
+ }
+};
+
+function fmt(s, v){ return String(s).replace(/\{(\w+)\}/g, function(_, k){ return (v[k] === undefined || v[k] === null) ? '' : v[k]; }); }
+
+// ===== MATCH LOGIC (pure) =====
+var RULES = { maxBalls:12, maxWickets:11 };
+
+function newInnings(size){
+  var inn = { runs:0, wickets:0, balls:0, striker:0, card:[] };
+  for (var i=0;i<size;i++) inn.card.push({r:0,b:0,out:false,batted:false});
+  return inn;
+}
+
+function newMatch(aTeam, bTeam){
+  return {
+    phase:'idle', innNo:1,
+    aTeam:aTeam, bTeam:bTeam,
+    batSide:'a',
+    inn:newInnings(11),
+    first:null, target:null, result:null, aRuns:0, bRuns:0
+  };
+}
+
+// One ball. pickA = side A ka number, pickB = side B ka number.
+function playBall(m, pickA, pickB){
+  var ev = { batSide:m.batSide, batterPick:0, bowlPick:0, wicket:false, runs:0,
+             inningsEnd:false, finished:false, card:null, nextStriker:null, allOut:false, innNo:m.innNo };
+  if (m.phase !== 'batting') return ev;
+  var battingA = (m.batSide === 'a');
+  var batter = battingA ? pickA : pickB;
+  var bowler = battingA ? pickB : pickA;
+  ev.batterPick = batter; ev.bowlPick = bowler;
+
+  var inn = m.inn, c = inn.card[inn.striker];
+  inn.balls++; c.batted = true; c.b++;
+  if (batter === bowler) {
+    ev.wicket = true; c.out = true; inn.wickets++;
+    ev.card = { runs:c.r, balls:c.b, idx:inn.striker };
+    if (inn.striker < inn.card.length - 1) { inn.striker++; ev.nextStriker = inn.striker; }
+    else ev.allOut = true;
+  } else {
+    ev.runs = batter; c.r += batter; inn.runs += batter;
+  }
+
+  ev.innRuns = inn.runs; ev.innWickets = inn.wickets; ev.innBalls = inn.balls;
+  ev.strikerIdx = inn.striker; ev.batTeam = battingA ? m.aTeam : m.bTeam;
+
+  if (m.innNo === 1) {
+    if (inn.wickets >= RULES.maxWickets || inn.balls >= RULES.maxBalls) {
+      m.first = { side:m.batSide, runs:inn.runs, wickets:inn.wickets, balls:inn.balls, card:inn.card.slice() };
+      m.target = inn.runs + 1;
+      m.batSide = battingA ? 'b' : 'a';
+      m.inn = newInnings(11);
+      m.innNo = 2;
+      ev.inningsEnd = true;
+    }
+  } else {
+    if (m.target && inn.runs >= m.target) ev.finished = true;
+    else if (inn.wickets >= RULES.maxWickets || inn.balls >= RULES.maxBalls) ev.finished = true;
+  }
+  return ev;
+}
+
+function endMatch(m){
+  var aRuns = m.first.runs, bRuns = m.inn.runs;
+  m.phase = 'over';
+  if (bRuns >= m.target) m.result = 'chase';
+  else if (bRuns === aRuns) m.result = 'tie';
+  else m.result = 'defend';
+  m.aRuns = (m.first.side === 'a') ? aRuns : bRuns;
+  m.bRuns = (m.first.side === 'a') ? bRuns : aRuns;
+  m.wkA = (m.first.side === 'a') ? m.first.wickets : m.inn.wickets;
+  m.wkB = (m.first.side === 'a') ? m.inn.wickets : m.first.wickets;
+}
+
+// ===== extra UI text (online mode) =====
+STR.hi.oppScore='सामने वाले का स्कोर'; STR.rom.oppScore='Saamne wale ka score'; STR.en.oppScore="Opponent's score";
+STR.hi.micOn='माइक: चालू'; STR.hi.micOff='माइक: बंद';
+STR.rom.micOn='Mic: chalu'; STR.rom.micOff='Mic: band';
+STR.en.micOn='Mic: on'; STR.en.micOff='Mic: off';
+STR.hi.modePractice='प्रैक्टिस (कंप्यूटर)'; STR.hi.modeOnline='ऑनलाइन (दोस्त)';
+STR.rom.modePractice='Practice (computer)'; STR.rom.modeOnline='Online (dost)';
+STR.en.modePractice='Practice (computer)'; STR.en.modeOnline='Online (friend)';
+
+var OU = {
+ hi:{ hMode:'क्या खेलना है?', hRoom:'रूम', createRoom:'रूम बनाओ', joinRoom:'रूम जॉइन करो',
+   codeLabel:'रूम कोड डालो', waiting:'रूम बन गया। कोड है {code}। यही कोड दोस्त को बताओ।',
+   joining:'जुड़ रहे हैं...', joined:'जुड़ गए। अब मैच शुरू।', noRoom:'यह रूम नहीं मिला। कोड फिर से देखो।',
+   needNet:'इंटरनेट नहीं है। ऑनलाइन के लिए नेट चाहिए। प्रैक्टिस खेल सकता है।',
+   oppLeft:'सामने वाला खिलाड़ी चला गया।', micDenied:'माइक नहीं मिला। खेल चलेगा, आवाज़ नहीं।',
+   waitPick:'तेरा नंबर भेज दिया। सामने वाले का इंतज़ार...', pickBoth:'दोनों का नंबर आ गया।',
+   netErr:'कनेक्शन में दिक्कत आई।', hRooms:'खुले रूम', nameLabel:'तुम्हारा नाम',
+   privLabel:'प्राइवेट रूम (सिर्फ कोड से)', noRooms:'अभी कोई रूम नहीं है। तू अपना रूम बना।',
+   roomLive:'तेरा रूम खुल गया और लिस्ट में आ गया। कोड है {code}।',
+   roomsCount:'{n} रूम खुले हैं।',
+   roomAria:'{name} का रूम। {team1} बनाम {team2}। जॉइन करने के लिए दबाओ।',
+   newRoom:'नया रूम: {name}। {team1} बनाम {team2}।' },
+ rom:{ hMode:'Kya khelna hai?', hRoom:'Room', createRoom:'Room banao', joinRoom:'Room join karo',
+   codeLabel:'Room code daalo', waiting:'Room ban gaya. Code hai {code}. Yahi code dost ko batao.',
+   joining:'Jud rahe hain...', joined:'Jud gaye. Ab match shuru.', noRoom:'Yeh room nahi mila. Code phir se dekho.',
+   needNet:'Internet nahi hai. Online ke liye net chahiye. Practice khel sakta hai.',
+   oppLeft:'Saamne wala khiladi chala gaya.', micDenied:'Mic nahi mila. Khel chalega, awaaz nahi.',
+   waitPick:'Tera number bhej diya. Saamne wale ka intezaar...', pickBoth:'Dono ka number aa gaya.',
+   netErr:'Connection mein dikkat aayi.', hRooms:'Khule room', nameLabel:'Tumhara naam',
+   privLabel:'Private room (sirf code se)', noRooms:'Abhi koi room nahi hai. Tu apna room bana.',
+   roomLive:'Tera room khul gaya aur list mein aa gaya. Code hai {code}.',
+   roomsCount:'{n} room khule hain.',
+   roomAria:'{name} ka room. {team1} banam {team2}. Join karne ke liye dabao.',
+   newRoom:'Naya room: {name}. {team1} banam {team2}.' },
+ en:{ hMode:'What do you want to play?', hRoom:'Room', createRoom:'Create room', joinRoom:'Join room',
+   codeLabel:'Enter room code', waiting:'Room created. The code is {code}. Share it with your friend.',
+   joining:'Joining...', joined:'Connected. Match starting.', noRoom:'That room was not found. Check the code.',
+   needNet:'No internet. Online needs a connection. You can play practice.',
+   oppLeft:'The other player left.', micDenied:'No microphone. The game will run without voice.',
+   waitPick:'Your number is sent. Waiting for the other player...', pickBoth:'Both numbers are in.',
+   netErr:'Connection problem.', hRooms:'Open rooms', nameLabel:'Your name',
+   privLabel:'Private room (code only)', noRooms:'No rooms yet. Create your own room.',
+   roomLive:'Your room is live and listed. The code is {code}.',
+   roomsCount:'{n} rooms open.',
+   roomAria:'{name} room. {team1} versus {team2}. Press to join.',
+   newRoom:'New room: {name}. {team1} versus {team2}.' }
+};
+
+
+// ===== app-shell text (English app) =====
+OU.en.nameTitle = 'Enter your name';
+OU.en.nameGo = 'Start';
+OU.en.defaultName = 'Player';
+OU.en.level = 'Level';
+OU.en.homeP1 = 'Play vs Computer'; OU.en.homeP2 = 'Offline practice';
+OU.en.homeO1 = 'Play Online';      OU.en.homeO2 = 'Play versus real players';
+OU.en.homeT1 = 'Team vs Team';     OU.en.homeT2 = 'Play with your team';
+OU.en.tabFree = 'Free'; OU.en.tabLive = 'Live';
+OU.en.newRoom = 'Create new room';
+OU.en.lblInn = 'Innings'; OU.en.lblOvers = 'Overs'; OU.en.lblWk = 'Wickets'; OU.en.lblTimer = 'Seconds per turn';
+OU.en.roomMeta = '{inn} Innings, {ov} Overs, {wk} Wickets, {tm} Seconds';
+OU.en.roomJoins = '{n} Joiners, Active: {t}';
+OU.en.looking = 'Looking for rooms...';
+OU.en.timerWord = 'Time';
+OU.en.timeUp = 'Time up!';
+OU.en.waitOpp = 'Waiting for the other player to join...';
+OU.en.waitReady = 'Waiting for player';
+OU.en.practice = 'Pick your team, then the team you will play against.';
+OU.en.rooms = 'Rooms. Pick a room to join, or create your own.';
+OU.en.hRooms = 'Rooms';
+OU.en.roomAria = '{name} room. {inn} innings, {ov} overs, {wk} wickets, {tm} seconds. {n} players joined. Active {t}. Press to join.';
+OU.en.roomLive = 'Your room is listed. The code is {code}.';
+OU.en.waiting = 'Room created. The code is {code}. Share it with your friend.';
+OU.en.joining = 'Joining the room...';
+OU.en.joined = 'Connected. Match starting.';
+OU.en.noRoom = 'That room was not found. Check the code and try again.';
+OU.en.noRooms = 'No rooms open right now. Create your own room.';
+OU.en.roomsCount = '{n} rooms open.';
+OU.en.newRoomMsg = 'New room: {name}.';
+OU.en.oppLeft = 'The other player left the room.';
+OU.en.micDenied = 'No microphone. The game will run without voice.';
+OU.en.waitPick = 'Your number is sent. Waiting for the other player.';
+OU.en.waitHostStart = 'Waiting for the host to start the match.';
+OU.en.roomClosed = 'The host closed the room.';
+OU.en.netErr = 'Could not connect to the server. Please try again.';
+
+// English-only app: sab bhasha English par set
+STR.hi = STR.en; STR.rom = STR.en;
+TP.hi = TP.en; TP.rom = TP.en;
+OU.hi = OU.en; OU.rom = OU.en;
+
+// ===== state =====
+var S = { lang:'en', voiceOn:true, mode:null, myTeam:0, cpuTeam:1, isHost:true, mySide:'a' };
+var M = null, V = null, lastLine = null, hiVoice = null, enVoice = null;
+function $(id){ return document.getElementById(id); }
+function tn(idx, lang){ var t = TEAMS[idx]; return (lang === 'en') ? t.en : t.hi; }
+function pn(teamIdx, pIdx, lang){ var p = TEAMS[teamIdx].p[pIdx]; if (!p) return '-'; return (lang === 'en') ? p[1] : p[0]; }
+function cap(x){ x=String(x); return x.charAt(0).toUpperCase()+x.slice(1); }
+function nw(n, lang){ var a = STR[lang].nums; return (n >= 0 && n < a.length) ? a[n] : String(n); }
+function otherSide(s){ return (s === 'a') ? 'b' : 'a'; }
+function teamOf(side){ return (side === 'a') ? V.aTeam : V.bTeam; }
+
+
+// ===== sound effects (Web Audio, sab kuch generate hota hai, koi file nahi) =====
+var AC = null, soundOn = true, noiseBuf = null;
+function ac(){
+  try {
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === 'suspended') AC.resume();
+  } catch(e){ AC = null; }
+  return AC;
+}
+function noise(c, dur){
+  if (!noiseBuf) {
+    noiseBuf = c.createBuffer(1, c.sampleRate * 1.2, c.sampleRate);
+    var d = noiseBuf.getChannelData(0);
+    for (var i=0;i<d.length;i++) d[i] = Math.random() * 2 - 1;
+  }
+  var src = c.createBufferSource(); src.buffer = noiseBuf;
+  var g = c.createGain(); src.connect(g); g.connect(c.destination);
+  g.gain.value = 0.0001;
+  return { src:src, g:g };
+}
+function tone(c, freq, dur, type, vol, delay, slideTo){
+  var o = c.createOscillator(), g = c.createGain();
+  o.type = type || 'sine'; o.frequency.value = freq;
+  if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, c.currentTime + (delay||0) + dur);
+  g.gain.value = 0.0001;
+  o.connect(g); g.connect(c.destination);
+  var t0 = c.currentTime + (delay || 0);
+  g.gain.setValueAtTime(0.0001, t0);
+  g.gain.exponentialRampToValueAtTime(vol || 0.25, t0 + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function crack(c, vol){
+  var n = noise(c);
+  var t0 = c.currentTime;
+  n.g.gain.setValueAtTime(0.0001, t0);
+  n.g.gain.exponentialRampToValueAtTime(vol, t0 + 0.006);
+  n.g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.09);
+  n.src.start(t0); n.src.stop(t0 + 0.1);
+  tone(c, 900, 0.05, 'square', vol * 0.5, 0);
+}
+function cheer(c, dur, vol){
+  var n = noise(c), t0 = c.currentTime;
+  var f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = 1400; f.Q.value = 0.8;
+  n.src.disconnect(); n.src.connect(f); f.connect(n.g);
+  n.g.gain.setValueAtTime(0.0001, t0);
+  n.g.gain.linearRampToValueAtTime(vol, t0 + 0.08);
+  n.g.gain.linearRampToValueAtTime(0.0001, t0 + dur);
+  n.src.start(t0); n.src.stop(t0 + dur + 0.05);
+}
+function sfx(kind){
+  if (!soundOn) return;
+  var c = ac(); if (!c) return;
+  try {
+    if (kind === 'six') { crack(c, 0.5); cheer(c, 0.8, 0.22); }
+    else if (kind === 'four') { crack(c, 0.42); cheer(c, 0.35, 0.12); }
+    else if (kind === 'run1') { tone(c, 320, 0.07, 'triangle', 0.22); }
+    else if (kind === 'run2') { tone(c, 400, 0.07, 'triangle', 0.22); }
+    else if (kind === 'run3') { tone(c, 480, 0.07, 'triangle', 0.22); }
+    else if (kind === 'run5') { tone(c, 620, 0.08, 'triangle', 0.22); }
+    else if (kind === 'wicket') {
+      tone(c, 180, 0.09, 'square', 0.35); tone(c, 140, 0.12, 'square', 0.3, 0.07);
+      cheer(c, 0.25, 0.08);
+      var n = noise(c), t0 = c.currentTime + 0.02;
+      n.g.gain.setValueAtTime(0.0001, t0);
+      n.g.gain.exponentialRampToValueAtTime(0.25, t0 + 0.01);
+      n.g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.2);
+      n.src.start(t0); n.src.stop(t0 + 0.22);
+    }
+    else if (kind === 'win') { tone(c, 700, 0.12, 'sine', 0.28, 0, 1200); tone(c, 900, 0.12, 'sine', 0.26, 0.14, 1500); cheer(c, 0.7, 0.2); }
+    else if (kind === 'lose') { tone(c, 300, 0.35, 'sine', 0.22, 0, 150); }
+    else if (kind === 'pop') { tone(c, 520, 0.07, 'sine', 0.25, 0, 900); }
+    else { tone(c, 600, 0.04, 'square', 0.14); }
+  } catch(e){}
+}
+
+// ===== speech =====
+function pickVoices(){
+  if (!('speechSynthesis' in window)) return;
+  var vs = window.speechSynthesis.getVoices() || [];
+  hiVoice = vs.filter(function(v){ return /^hi/i.test(v.lang); })[0] || null;
+  enVoice = vs.filter(function(v){ return /^en/i.test(v.lang); })[0] || null;
+}
+if ('speechSynthesis' in window) { pickVoices(); window.speechSynthesis.onvoiceschanged = pickVoices; }
+
+function speak(hi, rom, en){
+  if (!S.voiceOn || !('speechSynthesis' in window)) return;
+  var u, text, voice = null;
+  if (S.lang === 'en') { text = en; voice = enVoice; }
+  else if (hiVoice) { text = hi; voice = hiVoice; }
+  else { text = rom; }
+  u = new SpeechSynthesisUtterance(text);
+  if (voice) { u.voice = voice; u.lang = voice.lang; } else { u.lang = (S.lang === 'en') ? 'en-IN' : 'en-IN'; }
+  u.rate = 0.95;
+  try { window.speechSynthesis.cancel(); } catch(e){}
+  window.speechSynthesis.speak(u);
+}
+function say(hi, rom, en, kind){
+  (window.HC_SPOKEN = window.HC_SPOKEN || []).push(hi);
+  lastLine = { hi:hi, rom:rom, en:en };
+  $('status').textContent = (S.lang === 'en') ? en : hi;
+  if (kind) {
+    sfx(kind);
+    setTimeout(function(){ speak(hi, rom, en); }, kind === 'six' || kind === 'wicket' ? 420 : 180);
+  } else {
+    speak(hi, rom, en);
+  }
+}
+function applyLiveMode(){
+  var synth = ('speechSynthesis' in window);
+  $('status').setAttribute('aria-live', (S.voiceOn && synth) ? 'off' : 'polite');
+}
+
+// ===== view + render =====
+function viewFromMatch(m){
+  return {
+    aTeam:m.aTeam, bTeam:m.bTeam, batSide:m.batSide, innNo:m.innNo,
+    batRuns:m.inn.runs, batWickets:m.inn.wickets, batBalls:m.inn.balls, striker:m.inn.striker,
+    firstSide:m.first ? m.first.side : null,
+    firstRuns:m.first ? m.first.runs : 0,
+    firstWickets:m.first ? m.first.wickets : 0,
+    firstBalls:m.first ? m.first.balls : 0,
+    target:m.target,
+    need:(m.innNo === 2 && m.target) ? Math.max(0, m.target - m.inn.runs) : null,
+    phase:m.phase, result:m.result || null, aRuns:m.aRuns || 0, bRuns:m.bRuns || 0,
+    wkA:m.wkA || 0, wkB:m.wkB || 0
+  };
+}
+function sideStats(side){
+  if (!V) return { r:0, w:0, b:0 };
+  if (V.phase === 'over') {
+    return (side === 'a') ? { r:V.aRuns, w:V.wkA, b:0 } : { r:V.bRuns, w:V.wkB, b:0 };
+  }
+  if (V.batSide === side) return { r:V.batRuns, w:V.batWickets, b:V.batBalls };
+  return { r:V.firstRuns, w:V.firstWickets, b:V.firstBalls };
+}
+function render(){
+  if (!V) return;
+  if (S.mySide === 'spec') { renderSpec(); return; }
+  var L = STR[S.lang], me = S.mySide, os = otherSide(me);
+  var ms = sideStats(me), oo = sideStats(os);
+  $('whoLabel').textContent = (V.phase === 'over') ? L.over
+    : (V.phase === 'batting' ? (V.batSide === me ? L.youBat : L.youBowl) : L.ready);
+  $('phase').textContent = (V.phase === 'batting') ? (V.batSide === me ? L.batting : L.bowling) : '';
+  $('yourScoreLabel').textContent = L.yourScore;
+  $('yourBallsLabel').textContent = L.yourBalls;
+  $('cpuScoreLabel').textContent = (S.mode === 'practice') ? L.cpuScore : L.oppScore;
+  $('needLabel').textContent = L.need;
+  $('strikerLabel').textContent = L.striker;
+  $('userScore').textContent = ms.r + ' / ' + ms.w;
+  $('userBalls').textContent = ms.b + ' / ' + RULES.maxBalls;
+  $('cpuScore').textContent = oo.r + ' / ' + oo.w;
+  $('needRow').hidden = (V.need === null || V.need === undefined);
+  if (V.need !== null && V.need !== undefined) $('needRuns').textContent = V.need + ' ' + L.runsWord;
+  $('striker').textContent = (V.phase === 'batting') ? pn(teamOf(V.batSide), V.striker, S.lang) : '-';
+  $('pad').hidden = (V.phase !== 'batting');
+  $('padLabel').textContent = L.padLabel;
+}
+
+// ===== announcements =====
+function announceStart(){
+  if (S.mySide === 'spec') {
+    var bt = (V && V.batSide) ? teamOf(V.batSide) : 0;
+    say('मैच शुरू। ' + tn(V.aTeam,'hi') + ' बनाम ' + tn(V.bTeam,'hi') + '। पहले ' + tn(bt,'hi') + ' बैटिंग कर रही है।',
+        'Match shuru. ' + tn(V.aTeam,'en') + ' banam ' + tn(V.bTeam,'en') + '. Pehle ' + tn(bt,'en') + ' batting kar rahi hai.',
+        'Match started. ' + tn(V.aTeam,'en') + ' versus ' + tn(V.bTeam,'en') + '. ' + tn(bt,'en') + ' batting first.', 'pop');
+    return;
+  }
+  var me = S.mySide, my = teamOf(me), op = teamOf(otherSide(me));
+  var batHi = (V.batSide === me) ? STR.hi.youBat : STR.hi.youBowl;
+  var batRom = (V.batSide === me) ? STR.rom.youBat : STR.rom.youBowl;
+  var batEn = (V.batSide === me) ? STR.en.youBat : STR.en.youBowl;
+  var ov = (S.settings && S.settings.overs) ? S.settings.overs : 2;
+  var bl = RULES.maxBalls;
+  say(fmt(TP.hi.start, { you:tn(my,'hi'), opp:tn(op,'hi'), batFirst:batHi + '।', overs:ov, balls:bl }),
+      fmt(TP.rom.start, { you:tn(my,'en'), opp:tn(op,'en'), batFirst:batRom + '.', overs:ov, balls:bl }),
+      fmt(TP.en.start, { you:tn(my,'en'), opp:tn(op,'en'), batFirst:batEn + '.', overs:ov, balls:bl }), 'pop');
+}
+
+function announceBall(ev){
+  if (S.mySide === 'spec') { announceSpec(ev); return; }
+  var me = S.mySide, batting = (ev.batSide === me);
+  var oppIdx = teamOf(otherSide(me));
+  var hi = '', rom = '', en = '';
+  if (batting) {
+    hi = fmt(TP.hi.batBall, { opp:tn(oppIdx,'hi'), c:nw(ev.bowlPick,'hi'), u:nw(ev.batterPick,'hi'),
+         res:(ev.wicket ? TP.hi.outMe : fmt(TP.hi.runGot,{u:nw(ev.batterPick,'hi')})),
+         runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls + (ev.innBalls === 1 ? ' ball' : ' balls') });
+    rom = fmt(TP.rom.batBall, { opp:tn(oppIdx,'en'), c:nw(ev.bowlPick,'rom'), u:nw(ev.batterPick,'rom'),
+         res:(ev.wicket ? TP.rom.outMe : fmt(TP.rom.runGot,{u:nw(ev.batterPick,'rom')})),
+         runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls });
+    en = fmt(TP.en.batBall, { opp:tn(oppIdx,'en'), c:ev.bowlPick, u:ev.batterPick,
+         res:(ev.wicket ? TP.en.outMe : fmt(TP.en.runGot,{u:cap(nw(ev.batterPick,'en'))})),
+         runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls });
+    if (ev.wicket && ev.card) {
+      var nmHi = pn(ev.batTeam, ev.card.idx, 'hi'), nmEn = pn(ev.batTeam, ev.card.idx, 'en');
+      if (ev.nextStriker !== null && ev.nextStriker !== undefined) {
+        hi += ' ' + fmt(TP.hi.batterOut, { name:nmHi, runs:ev.card.runs, balls:ev.card.balls, next:pn(ev.batTeam, ev.nextStriker, 'hi') });
+        rom += ' ' + fmt(TP.rom.batterOut, { name:nmEn, runs:ev.card.runs, balls:ev.card.balls, next:pn(ev.batTeam, ev.nextStriker, 'en') });
+        en += ' ' + fmt(TP.en.batterOut, { name:nmEn, runs:ev.card.runs, balls:ev.card.balls, next:pn(ev.batTeam, ev.nextStriker, 'en') });
+      } else {
+        hi += ' ' + fmt(TP.hi.batterOutLast, { name:nmHi, runs:ev.card.runs, balls:ev.card.balls });
+        rom += ' ' + fmt(TP.rom.batterOutLast, { name:nmEn, runs:ev.card.runs, balls:ev.card.balls });
+        en += ' ' + fmt(TP.en.batterOutLast, { name:nmEn, runs:ev.card.runs, balls:ev.card.balls });
+      }
+    }
+  } else {
+    var needLineHi = '', needLineRom = '', needLineEn = '';
+    if (V.need !== null && V.need !== undefined && !ev.finished) {
+      needLineHi = fmt(TP.hi.needLine, { need:V.need });
+      needLineRom = fmt(TP.rom.needLine, { need:V.need });
+      needLineEn = fmt(TP.en.needLine, { need:V.need });
+    }
+    hi = fmt(TP.hi.bowlBall, { opp:tn(oppIdx,'hi'), c:nw(ev.batterPick,'hi'), u:nw(ev.bowlPick,'hi'),
+         res:(ev.wicket ? TP.hi.outOpp : fmt(TP.hi.runOpp,{opp:tn(oppIdx,'hi'), c:nw(ev.batterPick,'hi')})),
+         runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls, needLine:needLineHi });
+    rom = fmt(TP.rom.bowlBall, { opp:tn(oppIdx,'en'), c:nw(ev.batterPick,'rom'), u:nw(ev.bowlPick,'rom'),
+         res:(ev.wicket ? TP.rom.outOpp : fmt(TP.rom.runOpp,{opp:tn(oppIdx,'en'), c:nw(ev.batterPick,'rom')})),
+         runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls, needLine:needLineRom });
+    en = fmt(TP.en.bowlBall, { opp:tn(oppIdx,'en'), c:ev.batterPick, u:ev.bowlPick,
+         res:(ev.wicket ? TP.en.outOpp : fmt(TP.en.runOpp,{opp:tn(oppIdx,'en'), c:ev.batterPick})),
+         runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls + (ev.innBalls === 1 ? ' ball' : ' balls'), needLine:needLineEn });
+    if (ev.wicket && ev.card && ev.nextStriker !== null && ev.nextStriker !== undefined) {
+      hi += ' ' + fmt(TP.hi.batterOut, { name:pn(ev.batTeam, ev.card.idx, 'hi'), runs:ev.card.runs, balls:ev.card.balls, next:pn(ev.batTeam, ev.nextStriker, 'hi') });
+      rom += ' ' + fmt(TP.rom.batterOut, { name:pn(ev.batTeam, ev.card.idx, 'en'), runs:ev.card.runs, balls:ev.card.balls, next:pn(ev.batTeam, ev.nextStriker, 'en') });
+      en += ' ' + fmt(TP.en.batterOut, { name:pn(ev.batTeam, ev.card.idx, 'en'), runs:ev.card.runs, balls:ev.card.balls, next:pn(ev.batTeam, ev.nextStriker, 'en') });
+    }
+  }
+  if (ev.inningsEnd && !ev.finished) {
+    var chaseIdx = teamOf(V.batSide);
+    hi += ' ' + fmt(TP.hi.inningsEnd, { bat:tn(ev.batTeam,'hi'), runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls,
+          chase:tn(chaseIdx,'hi'), target:V.target, bowlNow:(V.batSide === me ? tn(oppIdx,'hi') : 'तू') });
+    rom += ' ' + fmt(TP.rom.inningsEnd, { bat:tn(ev.batTeam,'en'), runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls,
+          chase:tn(chaseIdx,'en'), target:V.target, bowlNow:(V.batSide === me ? tn(oppIdx,'en') : 'tu') });
+    en += ' ' + fmt(TP.en.inningsEnd, { bat:tn(ev.batTeam,'en'), runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls,
+          chase:tn(chaseIdx,'en'), target:V.target, bowlNow:(V.batSide === me ? tn(oppIdx,'en') : 'you') });
+  }
+  if (ev.finished) {
+    var rs = resultText();
+    hi += ' ' + rs.hi; rom += ' ' + rs.rom; en += ' ' + rs.en;
+  }
+  if (ev.finished) {
+    $('result').textContent = (S.lang === 'en') ? en : hi;
+    $('result').hidden = false;
+  }
+  var kind = 'run1';
+  if (ev.wicket) kind = 'wicket';
+  else if (ev.runs === 6) kind = 'six';
+  else if (ev.runs === 4) kind = 'four';
+  else if (ev.runs === 2) kind = 'run2';
+  else if (ev.runs === 3) kind = 'run3';
+  else if (ev.runs === 5) kind = 'run5';
+  if (ev.finished) kind = (V.result === 'tie') ? 'pop' : (((V.result === 'chase') ? otherSide(V.firstSide) : V.firstSide) === S.mySide ? 'win' : 'lose');
+  say(hi, rom, en, kind);
+}
+
+function resultText(){
+  var me = S.mySide, oppIdx = teamOf(otherSide(me));
+  var myRuns = sideStats(me).r, oppRuns = sideStats(otherSide(me)).r;
+  var winner = (V.result === 'chase') ? otherSide(V.firstSide) : V.firstSide;
+  var hi, rom, en;
+  if (V.result === 'tie') {
+    hi = fmt(TP.hi.tie, { a:myRuns }); rom = fmt(TP.rom.tie, { a:myRuns }); en = fmt(TP.en.tie, { a:myRuns });
+  } else if (winner === me) {
+    hi = fmt(TP.hi.win, { a:myRuns, opp:tn(oppIdx,'hi'), b:oppRuns });
+    rom = fmt(TP.rom.win, { a:myRuns, opp:tn(oppIdx,'en'), b:oppRuns });
+    en = fmt(TP.en.win, { a:myRuns, opp:tn(oppIdx,'en'), b:oppRuns });
+  } else {
+    hi = fmt(TP.hi.lose, { a:myRuns, opp:tn(oppIdx,'hi'), b:oppRuns });
+    rom = fmt(TP.rom.lose, { a:myRuns, opp:tn(oppIdx,'en'), b:oppRuns });
+    en = fmt(TP.en.lose, { a:myRuns, opp:tn(oppIdx,'en'), b:oppRuns });
+  }
+  return { hi:hi + ' ' + TP.hi.playAgain, rom:rom + ' ' + TP.rom.playAgain, en:en + ' ' + TP.en.playAgain };
+}
+
+// ===== after every ball =====
+function afterBall(ev){
+  if (ev.finished) endMatch(M);
+  V = viewFromMatch(M);
+  render();
+  announceBall(ev);
+  if (ev.finished) {
+    $('again').hidden = false;
+    $('cardBtn').hidden = false;
+    renderCard();
+    $('again').focus();
+  } else if (ev.inningsEnd) {
+    $('cardBtn').hidden = false;
+    renderCard();
+  }
+}
+
+// ===== practice flow =====
+function startPractice(){
+  S.mode = 'practice'; S.mySide = 'a'; S.isHost = true;
+  M = newMatch(S.myTeam, S.cpuTeam);
+  M.phase = 'batting'; M.batSide = 'a';
+  V = viewFromMatch(M);
+  $('setup').hidden = true;
+  $('match').hidden = false;
+  $('result').hidden = true; $('result').textContent = '';
+  $('again').hidden = true; $('cardBtn').hidden = true; $('cardBox').hidden = true;
+  $('mic').hidden = true;
+  render();
+  announceStart();
+  var b = document.querySelector('button.num'); if (b) b.focus();
+}
+
+function onPick(n){
+  if (!V || V.phase !== 'batting') return;
+  if (S.mode === 'practice') {
+    var cpu = 1 + Math.floor(Math.random() * 6);
+    var pickA = (M.batSide === 'a') ? n : cpu;
+    var pickB = (M.batSide === 'a') ? cpu : n;
+    afterBall(playBall(M, pickA, pickB));
+  } else {
+    netPick(n);
+  }
+}
+
+// ===== scorecard =====
+function inningsCard(){
+  var out = [];
+  if (M && M.first) out.push({ side:M.first.side, runs:M.first.runs, wickets:M.first.wickets, balls:M.first.balls, card:M.first.card });
+  if (M && M.innNo === 2 && M.inn.balls > 0) out.push({ side:M.batSide, runs:M.inn.runs, wickets:M.inn.wickets, balls:M.inn.balls, card:M.inn.card });
+  return out;
+}
+function renderCard(){
+  var box = $('cardBox'); var L = STR[S.lang];
+  var inns = inningsCard();
+  if (!inns.length) { box.hidden = true; return; }
+  var html = '';
+  inns.forEach(function(it){
+    var team = (it.side === 'a') ? (M ? M.aTeam : 0) : (M ? M.bTeam : 1);
+    html += '<div class="b"><b>' + tn(team, S.lang) + '</b><span>' + it.runs + '/' + it.wickets + ' (' + it.balls + ')</span></div>';
+    it.card.forEach(function(c, i){
+      if (!c.batted) return;
+      html += '<div class="b' + (c.out ? ' out' : '') + '"><span>' + pn(team, i, S.lang) + '</span><span>' +
+        c.r + ' ' + L.runsWord + ', ' + c.b + ' ' + L.ballsWord + ', ' + (c.out ? L.out : L.notOut) + '</span></div>';
+    });
+  });
+  box.innerHTML = html;
+  box.hidden = false;
+}
+function readCard(){
+  var L = STR[S.lang], inns = inningsCard();
+  if (!inns.length) return;
+  var hi = '', rom = '', en = '';
+  inns.forEach(function(it){
+    var team = (it.side === 'a') ? M.aTeam : M.bTeam;
+    hi += ' ' + fmt(TP.hi.cardHead, { team:tn(team,'hi'), runs:it.runs, w:it.wickets, b:it.balls });
+    rom += ' ' + fmt(TP.rom.cardHead, { team:tn(team,'en'), runs:it.runs, w:it.wickets, b:it.balls });
+    en += ' ' + fmt(TP.en.cardHead, { team:tn(team,'en'), runs:it.runs, w:it.wickets, b:it.balls });
+    it.card.forEach(function(c, i){
+      if (!c.batted) return;
+      var v = { runs:c.r, balls:c.b };
+      hi += ' ' + fmt(TP.hi.cardLine, { name:pn(team,i,'hi'), runs:c.r, balls:c.b, status:(c.out ? STR.hi.out : STR.hi.notOut) });
+      rom += ' ' + fmt(TP.rom.cardLine, { name:pn(team,i,'en'), runs:c.r, balls:c.b, status:(c.out ? STR.rom.out : STR.rom.notOut) });
+      en += ' ' + fmt(TP.en.cardLine, { name:pn(team,i,'en'), runs:c.r, balls:c.b, status:(c.out ? STR.en.out : STR.en.notOut) });
+    });
+  });
+  say(hi, rom, en);
+}
+
+// ===== screens + nav =====
+var NAV = ['sHome'];
+function showScreen(id){
+  ['sName','sHome','sRooms','sSettings','sLobby','sTeam','sMatch'].forEach(function(x){ var e=$(x); if (e) e.hidden = (x !== id); });
+  $('topbar').hidden = (id === 'sName');
+  if (NAV[NAV.length-1] !== id) { NAV.push(id); try { history.pushState({s:id}, ''); } catch(e){} }
+  var sc = $(id); if (sc) sc.scrollTop = 0;
+  var h = sc ? sc.querySelector('h1,button') : null;
+  if (h) try { h.focus(); } catch(e){}
+}
+// Android back button / hardware back isse call karta hai
+window.hcBack = function(){
+  if (NAV.length > 1) { goBack(); return true; }
+  return false;
+};
+window.addEventListener('popstate', function(){ if (NAV.length > 1) goBack(); });
+
+function goBack(){
+  if (NAV.length > 1) NAV.pop();
+  var prev = NAV[NAV.length-1] || 'sHome';
+  showScreen(prev);
+  if (prev === 'sRooms') startRoomList();
+  if (prev === 'sHome') stopRoomList();
+}
+
+// ===== teams UI =====
+function optEl(name, idx, t){
+  var label = document.createElement('label'); label.className = 'opt';
+  var inp = document.createElement('input'); inp.type = 'radio'; inp.name = name; inp.value = String(idx);
+  var sp = document.createElement('span'); sp.textContent = (S.lang === 'en') ? t.en : t.hi;
+  label.appendChild(inp); label.appendChild(sp);
+  inp.addEventListener('change', function(){
+    if (name === 'myTeam') S.myTeam = idx; else S.cpuTeam = idx;
+    syncTeamUI();
+    say((name === 'myTeam' ? 'टीम चुनी: ' : 'सामने वाली टीम: ') + t.hi,
+        (name === 'myTeam' ? 'Team chuni: ' : 'Saamne wali team: ') + t.en,
+        (name === 'myTeam' ? 'Team picked: ' : 'Opponent team: ') + t.en);
+  });
+  return label;
+}
+function buildTeams(){
+  var myBox = $('myTeams'), cpuBox = $('cpuTeams');
+  if (!myBox) return;
+  myBox.innerHTML = ''; cpuBox.innerHTML = '';
+  TEAMS.forEach(function(t, i){ myBox.appendChild(optEl('myTeam', i, t)); });
+  TEAMS.forEach(function(t, i){ cpuBox.appendChild(optEl('cpuTeam', i, t)); });
+  cpuBox.appendChild(optEl('cpuTeam', -1, { hi:'कोई भी (रैंडम)', en:'Any (random)' }));
+  syncTeamUI();
+}
+function syncTeamUI(){
+  Array.prototype.forEach.call(document.querySelectorAll('#myTeams .opt'), function(l){
+    var inp = l.querySelector('input'); inp.checked = (Number(inp.value) === S.myTeam); l.className = 'opt' + (inp.checked ? ' on' : '');
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('#cpuTeams .opt'), function(l){
+    var inp = l.querySelector('input'); inp.checked = (Number(inp.value) === S.cpuTeam); l.className = 'opt' + (inp.checked ? ' on' : '');
+  });
+}
+
+// ===== language =====
+function applyLang(){
+  var L = STR[S.lang], O = OU[S.lang];
+  document.documentElement.lang = (S.lang === 'en') ? 'en' : 'hi';
+  document.title = L.title;
+  $('lang').hidden = true;
+  $('sound').textContent = soundOn ? '\uD83D\uDD0A' : '\uD83D\uDD07';
+  $('sound').setAttribute('aria-label', soundOn ? 'Sound on' : 'Sound off');
+  $('nameTitle').textContent = O.nameTitle;
+  $('nameGo').textContent = O.nameGo;
+  $('nameInput').setAttribute('aria-label', O.nameLabel);
+  $('back').setAttribute('aria-label', 'Back');
+  $('lblP1').textContent = O.homeP1; $('lblP2').textContent = O.homeP2;
+  $('lblO1').textContent = O.homeO1; $('lblO2').textContent = O.homeO2;
+  $('lblT1').textContent = O.homeT1; $('lblT2').textContent = O.homeT2;
+  $('btnPractice').setAttribute('aria-label', O.homeP1 + '. ' + O.homeP2 + '.');
+  $('btnOnline').setAttribute('aria-label', O.homeO1 + '. ' + O.homeO2 + '.');
+  $('btnTeam').setAttribute('aria-label', O.homeT1 + '. ' + O.homeT2 + '.');
+  $('logo').setAttribute('aria-label', L.title);
+  $('hRooms').textContent = O.hRooms;
+  $('tabFree').textContent = O.tabFree; $('tabLive').textContent = O.tabLive;
+  $('newRoomBtn').textContent = O.newRoom;
+  $('hSettings').textContent = O.newRoom;
+  $('lblName').textContent = O.nameLabel;
+  $('lblInn').textContent = O.lblInn; $('lblOvers').textContent = O.lblOvers;
+  $('lblWk').textContent = O.lblWk; $('lblTimer').textContent = O.lblTimer;
+  $('privLabel').textContent = O.privLabel;
+  $('createRoom').textContent = O.createRoom;
+  $('lblCode').textContent = O.codeLabel;
+  $('joinRoom').textContent = O.joinRoom;
+  $('hMy').textContent = L.pickYour; $('hCpu').textContent = L.pickCpu;
+  $('lobbyTitle').textContent = 'Hand Cricket — Team Battles';
+  $('lblHostTeam').textContent = 'Your team';
+  $('lobbyStart').textContent = 'Start Match';
+  $('go').textContent = L.go;
+  $('again').textContent = L.again; $('repeat').textContent = L.repeat;
+  $('cardBtn').textContent = L.cardBtn;
+  $('voice').textContent = S.voiceOn ? L.voiceOn : L.voiceOff;
+  if ($('talk')) $('talk').textContent = VX.talking ? L.micOff : 'बोलो (दबाओ)';
+  $('pname').textContent = S.name || O.defaultName;
+  $('plevel').textContent = O.level + ' ' + S.level;
+  $('timerLabel').textContent = O.timerWord;
+  var nums = document.querySelectorAll('#pad button.num');
+  Array.prototype.forEach.call(nums, function(btn){
+    var n = Number(btn.getAttribute('data-n'));
+    btn.setAttribute('aria-label', L.nums[n]);
+    btn.querySelector('.d').textContent = (S.lang === 'en') ? String(n) : ['१','२','३','४','५','६'][n-1];
+    btn.querySelector('small').textContent = L.nums[n];
+  });
+  buildTeams();
+  render();
+  renderCard();
+  renderRooms();
+  if (NET) renderLobby();
+  if (lastLine) $('status').textContent = (S.lang === 'en') ? lastLine.en : lastLine.hi;
+}
+
+
+// ===== ONLINE ROOMS: host authoritative, MQTT, N players =====
+var MQTT_URL = 'wss://broker.emqx.io:8084/mqtt';
+var TOPIC_ROOMS = 'handcricket/rooms';
+var client = null, mqttUp = false, mqttWaiters = [];
+var myId = 'p' + Math.random().toString(36).slice(2, 9);
+var rooms = {}, roomTimer = null, pubTimer = null, pingTimer = null, sweepTimer = null;
+var myRoom = null, NET = null, lastRoomsKey = '';
+var myPickThisBall = null, theirPickThisBall = null;
+
+// online-only lines (hi / rom / en)
+var OX = {
+ hi:{
+  joined:'{name} आ गया।', left:'{name} चला गया।',
+  summary:'रूम {code}। होस्ट {host}। {n} खिलाड़ी, {a} दर्शक।',
+  youPlayer:'तू खिलाड़ी है।', youAudience:'तू दर्शक है। मैच सुन सकता है।',
+  youWaiting:'तू वेटिंग लिस्ट में है। होस्ट के खिलाने का इंतज़ार कर।',
+  promoted:'अब तू खेल रहा है।', inWaiting:'तू वेटिंग लिस्ट में आ गया।',
+  mStart:'मैच शुरू। {a} बनाम {b}।', oppLeft:'{name} चला गया। मैच रुक गया।',
+  hostGone:'होस्ट चला गया। रूम बंद हो गया।', needTwo:'दूसरा खिलाड़ी नहीं है। उसका इंतज़ार कर।',
+  specBall:'{team}: बल्लेबाज़ ने {pick}, गेंदबाज़ ने {bowl}। {res} स्कोर {runs} रन, {w} विकेट, {b} गेंद।',
+  specOut:'आउट!', specRun:'{n} रन।', specWin:'{team} जीत गया।', specTie:'मैच बराबर।',
+  micAsk:'माइक की इजाज़त दो।', micFail:'इस फोन पर माइक नहीं चल रहा। आवाज़ बंद रहेगी।',
+  micCheck:'माइक जाँच। तीन सेकंड बोल।', micChecked:'माइक ठीक है।',
+  talkStart:'बोल रहा है। बंद करने के लिए फिर दबाओ।', talkStop:'माइक बंद।',
+  someoneTalking:'{name} बोल रहा है।', roomClosed:'रूम बंद हो गया।',
+  audienceOnly:'सिर्फ होस्ट मैच शुरू कर सकता है।', leftRoom:'तू रूम से निकल गया।',
+  againAsk:'होस्ट से फिर खेलने को कहो।'
+ },
+ rom:{
+  joined:'{name} aa gaya.', left:'{name} chala gaya.',
+  summary:'Room {code}. Host {host}. {n} khiladi, {a} audience.',
+  youPlayer:'Tu khiladi hai.', youAudience:'Tu darshak hai. Match sun sakta hai.',
+  youWaiting:'Tu waiting list mein hai. Host ke khilane ka intezar kar.',
+  promoted:'Ab tu khel raha hai.', inWaiting:'Tu waiting list mein aa gaya.',
+  mStart:'Match shuru. {a} banam {b}.', oppLeft:'{name} chala gaya. Match ruk gaya.',
+  hostGone:'Host chala gaya. Room band ho gaya.', needTwo:'Doosra khiladi nahi hai. Uska intezar kar.',
+  specBall:'{team}: batsman ne {pick}, gendbaaz ne {bowl}. {res} Score {runs} run, {w} wicket, {b} gend.',
+  specOut:'Out!', specRun:'{n} run.', specWin:'{team} jeet gaya.', specTie:'Match baraabar.',
+  micAsk:'Mic ki ijazat do.', micFail:'Is phone par mic nahi chal raha. Awaaz band rahegi.',
+  micCheck:'Mic jaanch. Teen second bol.', micChecked:'Mic theek hai.',
+  talkStart:'Bol raha hai. Band karne ke liye phir dabao.', talkStop:'Mic band.',
+  someoneTalking:'{name} bol raha hai.', roomClosed:'Room band ho gaya.',
+  audienceOnly:'Sirf host match shuru kar sakta hai.', leftRoom:'Tu room se nikal gaya.',
+  againAsk:'Host se phir khelne ko kaho.'
+ },
+ en:{
+  joined:'{name} joined.', left:'{name} left.',
+  summary:'Room {code}. Host {host}. {n} players, {a} in audience.',
+  youPlayer:'You are a player.', youAudience:'You are in the audience. You can listen to the match.',
+  youWaiting:'You are on the waiting list. Wait for the host.',
+  promoted:'You are playing now.', inWaiting:'You are on the waiting list now.',
+  mStart:'Match started. {a} versus {b}.', oppLeft:'{name} left. The match stopped.',
+  hostGone:'The host left. The room closed.', needTwo:'No second player yet. Waiting.',
+  specBall:'{team}: batter {pick}, bowler {bowl}. {res} Score {runs} runs, {w} wickets, {b} balls.',
+  specOut:'Out!', specRun:'{n} runs.', specWin:'{team} won.', specTie:'Match tied.',
+  micAsk:'Allow the microphone.', micFail:'No microphone on this phone. Voice will stay off.',
+  micCheck:'Microphone check. Talk for three seconds.', micChecked:'Microphone is fine.',
+  talkStart:'Talking. Tap again to stop.', talkStop:'Mic off.',
+  someoneTalking:'{name} is talking.', roomClosed:'The room closed.',
+  audienceOnly:'Only the host can start the match.', leftRoom:'You left the room.',
+  againAsk:'Ask the host to play again.'
+ }
+};
+function ox(k, v){ return fmt(OX[S.lang][k] || OX.en[k] || '', v || {}); }
+function sayOx(k, v, kind){
+  var o = v || {};
+  say(fmt(OX.hi[k], o), fmt(OX.rom[k], o), fmt(OX.en[k], o), kind);
+}
+
+// ===== topics =====
+function roomBase(id){ return 'handcricket/room/' + (id || (NET && NET.roomId) || (myRoom && myRoom.id) || ''); }
+function roomTopic(id){ return roomBase(id); }
+function stateTopic(id){ return roomBase(id) + '/state'; }
+function voiceTopicOf(id, from){ return roomBase(id) + '/v/' + from; }
+function setListStatus(t){ var e = $('listStatus'); if (e) e.textContent = t; }
+
+// ===== mqtt plumbing =====
+function mqttConnect(cb){
+  if (mqttUp && client) { cb(); return; }
+  if (typeof mqtt === 'undefined') { setListStatus(OU[S.lang].netErr); return; }
+  if (client) { mqttWaiters.push(cb); return; }
+  client = mqtt.connect(MQTT_URL, { clientId:'hc_' + myId, keepalive:30, reconnectPeriod:3000, connectTimeout:9000, clean:true });
+  client.on('connect', function(){
+    mqttUp = true; setListStatus('');
+    resubscribe();
+    var w = mqttWaiters.slice(); mqttWaiters = [];
+    w.forEach(function(f){ try { f(); } catch(e){} });
+  });
+  client.on('close', function(){ mqttUp = false; });
+  client.on('error', function(){ setListStatus(OU[S.lang].netErr); });
+  client.on('message', onMqtt);
+  mqttWaiters.push(cb);
+}
+function subRoom(){
+  if (!client || !mqttUp || !NET) return;
+  try {
+    client.subscribe(roomBase(), { qos:0 });
+    client.subscribe(stateTopic(), { qos:0 });
+    client.subscribe(roomBase() + '/v/+', { qos:0 });
+  } catch(e){}
+}
+function resubscribe(){
+  if (!client || !mqttUp) return;
+  if (NET) { subRoom(); client.subscribe(TOPIC_ROOMS, { qos:0 }); }
+  else if (roomTimer) { client.subscribe(TOPIC_ROOMS, { qos:0 }); }
+}
+function mqttPub(topic, obj, opt){
+  if (!client || !mqttUp) return;
+  try { client.publish(topic, JSON.stringify(obj), { qos:0, retain: !!(opt && opt.retain) }); } catch(e){}
+}
+function mqttBin(topic, buf){
+  if (!client || !mqttUp) return;
+  try { client.publish(topic, new Uint8Array(buf), { qos:0 }); } catch(e){}
+}
+
+function onMqtt(topic, payload){
+  if (topic.indexOf('handcricket/room/') === 0) {
+    if (/\/v\/[^\/]+$/.test(topic)) { onVoiceMsg(topic, payload); return; }
+    if (/\/state$/.test(topic)) { onStateMsg(payload); return; }
+  }
+  var msg; try { msg = JSON.parse(payload.toString()); } catch(e){ return; }
+  if (!msg || msg.from === myId) return;
+  if (topic === TOPIC_ROOMS) {
+    if (!msg.id || (NET && msg.id === NET.roomId)) return;
+    rooms[msg.id] = msg; renderRooms(); return;
+  }
+  if (!NET || topic !== roomBase()) return;
+  netMsg(msg);
+}
+
+// ===== session helpers =====
+function memberIds(){
+  if (!NET) return [];
+  return NET.players.map(function(p){ return p.id; })
+    .concat(NET.audience.map(function(p){ return p.id; }))
+    .concat(NET.waiting.map(function(p){ return p.id; }));
+}
+function findMember(id){
+  if (!NET) return null;
+  var all = NET.players.concat(NET.audience, NET.waiting);
+  for (var i=0;i<all.length;i++) if (all[i].id === id) return all[i];
+  return null;
+}
+function sideOf(id){
+  if (!NET) return 'spec';
+  for (var i=0;i<NET.players.length;i++) if (NET.players[i].id === id) return NET.players[i].side || (i === 0 ? 'a' : 'b');
+  return 'spec';
+}
+function roleOf(id){
+  if (!NET) return 'spec';
+  for (var i=0;i<NET.players.length;i++) if (NET.players[i].id === id) return 'player';
+  for (var j=0;j<NET.waiting.length;j++) if (NET.waiting[j].id === id) return 'waiting';
+  return 'audience';
+}
+function newNet(roomId, isHost, hostName){
+  return {
+    roomId:String(roomId), isHost:!!isHost, hostId:(isHost ? myId : null), hostName:hostName || '',
+    players:[], audience:[], waiting:[], settings:{ innings:2, overs:2, wickets:11, timer:20 },
+    phase:'lobby', seen:{}, lastStateTs:Date.now(), firstState:false, joinedAt:Date.now()
+  };
+}
+function touchMember(id){ if (NET) NET.seen[id] = Date.now(); }
+
+// ===== state publish (host) / apply (everyone) =====
+function publishState(){
+  if (!NET || !NET.isHost) return;
+  var st = {
+    v:1, id:NET.roomId, hostId:myId, hostName:(S.name || 'Host'),
+    settings:NET.settings, phase:NET.phase,
+    players:NET.players.map(function(p, i){ return { id:p.id, name:p.name, team:p.team, side:(i === 0 ? 'a' : 'b') }; }),
+    audience:NET.audience.map(function(p){ return { id:p.id, name:p.name }; }),
+    waiting:NET.waiting.map(function(p){ return { id:p.id, name:p.name }; }),
+    ts:Date.now()
+  };
+  mqttPub(stateTopic(), st, { retain:true });
+  applyState(st, true);
+}
+function onStateMsg(payload){
+  if (!NET) return;
+  var st; try { st = JSON.parse(payload.toString()); } catch(e){ return; }
+  if (!st || !st.id) return;
+  if (st.hostId === myId) return;
+  if (String(st.id) !== String(NET.roomId)) return;
+  applyState(st, false);
+}
+function applyState(st, mine){
+  if (!NET) return;
+  if (!mine) NET.lastStateTs = Date.now();
+  NET.hostId = st.hostId || NET.hostId;
+  NET.hostName = st.hostName || NET.hostName;
+  var before = memberIds();
+  var beforePlayers = NET.players.map(function(p){ return p.id; });
+  NET.players = st.players || [];
+  NET.audience = st.audience || [];
+  NET.waiting = st.waiting || [];
+  NET.settings = st.settings || NET.settings;
+  NET.phase = st.phase || 'lobby';
+  S.mySide = sideOf(myId);
+  S.myRole = roleOf(myId);
+  if (!NET.firstState) {
+    NET.firstState = true;
+    announceRoomSummary();
+  } else {
+    announceRosterDiff(before, beforePlayers);
+  }
+  renderLobby();
+}
+function announceRoomSummary(){
+  if (!NET) return;
+  var others = memberIds().filter(function(id){ return id !== myId; });
+  var hostName = (NET.players[0] && NET.players[0].id === NET.hostId) ? NET.players[0].name : (NET.hostName || 'Host');
+  var a = NET.audience.length;
+  sayOx('summary', { code:NET.roomId, host:hostName, n:NET.players.length, a:a });
+  setTimeout(function(){
+    if (S.myRole === 'player') sayOx('youPlayer');
+    else if (S.myRole === 'waiting') sayOx('youWaiting');
+    else sayOx('youAudience');
+  }, 2600);
+}
+function announceRosterDiff(before, beforePlayers){
+  if (!NET) return;
+  var now = memberIds();
+  var added = now.filter(function(id){ return before.indexOf(id) < 0 && id !== myId; });
+  var removed = before.filter(function(id){ return now.indexOf(id) < 0 && id !== myId; });
+  var namesAdded = [], namesRemoved = [];
+  added.forEach(function(id){ var m = findMember(id); if (m) namesAdded.push(m.name); });
+  removed.forEach(function(id){ if (!NET.lastNames) return; var n = NET.lastNames[id]; if (n) namesRemoved.push(n); });
+  if (namesAdded.length) {
+    sayOx('joined', { name:namesAdded[0] });
+    setTimeout(function(){ sayOx('summary', { code:NET.roomId, host:(NET.hostName || 'Host'), n:NET.players.length, a:NET.audience.length }); }, 2300);
+  } else if (namesRemoved.length) {
+    sayOx('left', { name:namesRemoved[0] });
+  }
+  // remember names so a leave can be announced by name
+  if (!NET.lastNames) NET.lastNames = {};
+  NET.players.concat(NET.audience, NET.waiting).forEach(function(m){ NET.lastNames[m.id] = m.name; });
+}
+
+// ===== lobby view =====
+function cardRow(av, title, sub, asButton, onClick){
+  var el = document.createElement(asButton ? 'button' : 'div');
+  el.className = 'card';
+  if (asButton) el.type = 'button';
+  var a = document.createElement('span'); a.className = 'av'; a.textContent = av;
+  var t = document.createElement('span'); t.className = 'txt';
+  var b = document.createElement('b'); b.textContent = title;
+  var s = document.createElement('span'); s.textContent = sub || '';
+  t.appendChild(b); t.appendChild(s); el.appendChild(a); el.appendChild(t);
+  if (asButton && onClick) el.addEventListener('click', onClick);
+  return el;
+}
+function renderLobby(){
+  if (!NET) return;
+  var box = $('lobbyTeams');
+  if (box) {
+    box.innerHTML = '';
+    function teamCard(teamIdx, nm, label){
+      var el = document.createElement('div'); el.className = 'card';
+      el.setAttribute('role', 'group');
+      el.setAttribute('aria-label', tn(teamIdx, S.lang) + '. ' + nm + '. ' + label);
+      var a = document.createElement('span'); a.className = 'av'; a.textContent = tn(teamIdx, S.lang).charAt(0);
+      var t = document.createElement('span'); t.className = 'txt';
+      var b = document.createElement('b'); b.textContent = tn(teamIdx, S.lang);
+      var s = document.createElement('span'); s.textContent = nm + ' — ' + label;
+      t.appendChild(b); t.appendChild(s); el.appendChild(a); el.appendChild(t);
+      return el;
+    }
+    var p0 = NET.players[0], p1 = NET.players[1];
+    box.appendChild(p0 ? teamCard(p0.team, p0.name + (p0.id === myId ? ' (तू)' : ''), p0.id === NET.hostId ? 'होस्ट' : 'खिलाड़ी')
+                       : teamCard(S.myTeam, '—', 'खिलाड़ी'));
+    box.appendChild(p1 ? teamCard(p1.team, p1.name + (p1.id === myId ? ' (तू)' : ''), 'खिलाड़ी')
+                       : cardRow('?', 'दूसरा खिलाड़ी', 'इंतज़ार...', false));
+  }
+  if ($('audCount')) $('audCount').textContent = String(NET.audience.length);
+  if ($('waitCount')) $('waitCount').textContent = String(NET.waiting.length);
+
+  var rl = $('rosterList');
+  if (rl) {
+    rl.innerHTML = '';
+    NET.audience.forEach(function(m){
+      rl.appendChild(cardRow('A', m.name + (m.id === myId ? ' (तू)' : ''), 'Audience', false));
+    });
+    NET.waiting.forEach(function(m){
+      var mine = (m.id === myId ? ' (तू)' : '');
+      if (NET.isHost && NET.players.length >= 2) {
+        rl.appendChild(cardRow('W', m.name + mine, 'Waiting — खिलाओ (दूसरे की जगह)', true, function(){ hostPromote(m.id); }));
+      } else {
+        rl.appendChild(cardRow('W', m.name + mine, 'Waiting List', false));
+      }
+    });
+  }
+  var st = NET.settings || { innings:2, overs:2, wickets:11, timer:20 };
+  if ($('lobbySettings')) $('lobbySettings').textContent = fmt(OU[S.lang].roomMeta, { inn:st.innings, ov:st.overs, wk:st.wickets, tm:st.timer });
+  if ($('lobbyStart')) {
+    $('lobbyStart').hidden = !NET.isHost;
+    $('lobbyStart').disabled = !(NET.isHost && NET.players.length >= 2 && NET.phase !== 'match');
+  }
+  if ($('hostTeam')) {
+    $('hostTeam').hidden = !NET.isHost;
+    $('hostTeam').disabled = !NET.isHost;
+    if (!$('hostTeam').options.length) {
+      TEAMS.forEach(function(t, i){
+        var o = document.createElement('option'); o.value = String(i);
+        o.textContent = (S.lang === 'en') ? t.en : t.hi;
+        $('hostTeam').appendChild(o);
+      });
+    }
+    if (NET.players[0]) $('hostTeam').value = String(NET.players[0].team);
+  }
+  if ($('lobbyWant')) {
+    $('lobbyWant').hidden = !(S.myRole === 'audience' && NET.players.length >= 2);
+    $('lobbyWant').textContent = 'खेलना है (वेटिंग लिस्ट में जाओ)';
+  }
+  var st2 = $('lobbyStatus');
+  if (st2) {
+    var txt;
+    if (NET.isHost) txt = NET.players.length >= 2 ? 'Start Match दबाओ।' : OU[S.lang].waitOpp;
+    else if (S.myRole === 'player') txt = 'तू खिलाड़ी है। होस्ट के शुरू करने का इंतज़ार कर।';
+    else if (S.myRole === 'waiting') txt = 'तू वेटिंग लिस्ट में है।';
+    else txt = 'तू दर्शक है।';
+    st2.textContent = txt + ' (रूम ' + NET.roomId + ')';
+  }
+}
+
+function hostPromote(id){
+  if (!NET || !NET.isHost) return;
+  if (NET.phase === 'match') return;
+  var idx = -1;
+  for (var i=0;i<NET.waiting.length;i++) if (NET.waiting[i].id === id) idx = i;
+  if (idx < 0) return;
+  var m = NET.waiting.splice(idx, 1)[0];
+  var out = null;
+  if (NET.players.length >= 2) out = NET.players.splice(1, 1)[0];
+  NET.players.push({ id:m.id, name:m.name, team:teamFor(m) });
+  if (out) NET.audience.push({ id:out.id, name:out.name });
+  if (NET.phase === 'match') { NET.phase = 'lobby'; M = null; stopTurnTimer(); }
+  publishState();
+  sayOx('promoted', { name:m.name });
+}
+
+function teamFor(m){
+  var used = NET.players.map(function(p){ return p.team; });
+  var t = (typeof m.team === 'number' && used.indexOf(m.team) < 0) ? m.team : null;
+  if (t === null) {
+    t = (used.length ? (used[0] + 1) % TEAMS.length : S.myTeam);
+    var guard = 0;
+    while (used.indexOf(t) >= 0 && guard++ < TEAMS.length) t = (t + 1) % TEAMS.length;
+  }
+  return t;
+}
+
+function hostOnJoin(msg){
+  if (!NET || !NET.isHost) return;
+  touchMember(msg.from);
+  if (findMember(msg.from)) { publishState(); return; }
+  var name = (msg.name || 'Khiladi').slice(0, 14);
+  if (NET.players.length < 2) NET.players.push({ id:msg.from, name:name, team:teamFor({ team:msg.team }) });
+  else NET.audience.push({ id:msg.from, name:name });
+  publishState();
+}
+function hostOnLeave(id){
+  if (!NET || !NET.isHost) return;
+  var wasPlayer = false, nm = '';
+  var all = NET.players.concat(NET.audience, NET.waiting);
+  for (var i=0;i<all.length;i++) if (all[i].id === id) nm = all[i].name;
+  for (var j=NET.players.length-1;j>=0;j--) if (NET.players[j].id === id) { NET.players.splice(j, 1); wasPlayer = true; }
+  for (var k=NET.audience.length-1;k>=0;k--) if (NET.audience[k].id === id) NET.audience.splice(k, 1);
+  for (var q=NET.waiting.length-1;q>=0;q--) if (NET.waiting[q].id === id) NET.waiting.splice(q, 1);
+  delete NET.seen[id];
+  if (wasPlayer && NET.phase === 'match') {
+    NET.phase = 'lobby'; M = null; V = null; stopTurnTimer(); myPickThisBall = null; theirPickThisBall = null;
+    sayOx('oppLeft', { name:nm });
+    showScreen('sLobby');
+  }
+  publishState();
+}
+
+// ===== create / join / leave =====
+function createRoom(){
+  var name = ($('myname').value || S.name || '').trim() || OU[S.lang].defaultName;
+  S.name = name; saveProfile();
+  var st = {
+    innings: Number($('innings').value), overs: Number($('overs').value),
+    wickets: Number($('wickets').value), timer: Number($('timer').value)
+  };
+  var id = String(1000 + Math.floor(Math.random() * 9000));
+  var priv = !!$('priv').checked;
+  leaveSession(true);
+  S.mode = 'online'; S.isHost = true; S.mySide = 'a'; S.myRole = 'player';
+  NET = newNet(id, true, name);
+  NET.settings = st;
+  NET.players = [{ id:myId, name:name, team:S.myTeam, side:'a' }];
+  myRoom = { id:id, host:name, team:S.myTeam, innings:st.innings, overs:st.overs,
+             wickets:st.wickets, timer:st.timer, joiners:1, ts:Date.now(), priv:priv };
+  mqttConnect(function(){
+    subRoom();
+    client.subscribe(TOPIC_ROOMS, { qos:0 });
+    startSessionTimers();
+    publishState();
+    if (!priv) { publishRoom(); pubTimer = setInterval(publishRoom, 4000); }
+    showScreen('sLobby');
+    renderLobby();
+    var txt = fmt(OU[S.lang].waiting, { code:id });
+    setListStatus(txt);
+    say(fmt(OU.hi.waiting, { code:id }), fmt(OU.rom.waiting, { code:id }), fmt(OU.en.waiting, { code:id }));
+    voicePrepare();
+  });
+}
+function publishRoom(){
+  if (!myRoom || !mqttUp || !NET) return;
+  myRoom.ts = Date.now();
+  myRoom.joiners = NET.players.length;
+  mqttPub(TOPIC_ROOMS, { id:myRoom.id, host:myRoom.host, team:myRoom.team, innings:myRoom.innings,
+    overs:myRoom.overs, wickets:myRoom.wickets, timer:myRoom.timer, joiners:myRoom.joiners, ts:myRoom.ts });
+}
+function joinRoomById(id){
+  leaveSession(true);
+  S.mode = 'online'; S.isHost = false; S.myRole = 'audience';
+  NET = newNet(String(id), false);
+  showScreen('sLobby');
+  renderLobby();
+  setListStatus(OU[S.lang].joining);
+  say(OU.hi.joining, OU.rom.joining, OU.en.joining);
+  mqttConnect(function(){
+    subRoom();
+    startSessionTimers();
+    sendJoin();
+    voicePrepare();
+  });
+}
+function sendJoin(){
+  if (!NET || NET.isHost) return;
+  mqttPub(roomBase(), { type:'join', from:myId, name:(S.name || OU[S.lang].defaultName), team:S.myTeam });
+}
+function joinRoomCode(){
+  var code = ($('code').value || '').replace(/[^0-9]/g, '');
+  if (code.length < 4) { setListStatus(OU[S.lang].noRoom); return; }
+  joinRoomById(code);
+}
+function startSessionTimers(){
+  stopSessionTimers();
+  pingTimer = setInterval(function(){
+    if (!NET) return;
+    if (!NET.isHost) mqttPub(roomBase(), { type:'ping', from:myId });
+  }, 4000);
+  sweepTimer = setInterval(sweep, 2000);
+}
+function stopSessionTimers(){
+  if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+  if (sweepTimer) { clearInterval(sweepTimer); sweepTimer = null; }
+  if (pubTimer) { clearInterval(pubTimer); pubTimer = null; }
+}
+function sweep(){
+  if (!NET) return;
+  var now = Date.now();
+  if (NET.isHost) {
+    if (now - (NET.lastPub || 0) > 5000) { NET.lastPub = now; publishState(); }
+    var gone = memberIds().filter(function(id){ return id !== myId && now - (NET.seen[id] || 0) > 14000; });
+    gone.forEach(function(id){ hostOnLeave(id); });
+  } else {
+    var mine = !!findMember(myId);
+    if (!mine && now - NET.joinedAt > 2500 && now - (NET.lastJoinTry || 0) > 3000) {
+      NET.lastJoinTry = now; subRoom(); sendJoin();
+    }
+    if (!mine && now - NET.joinedAt > 13000) {
+      sayOx('hostGone');
+      stopVoice(); leaveSession(true); showScreen('sRooms'); startRoomList();
+      return;
+    }
+    if (now - NET.lastStateTs > 17000) {
+      sayOx('hostGone');
+      stopVoice();
+      leaveSession(true);
+      showScreen('sRooms');
+      startRoomList();
+    }
+  }
+}
+function leaveSession(silent){
+  stopSessionTimers();
+  stopVoice();
+  stopTurnTimer();
+  if (NET) {
+    if (NET.isHost) {
+      mqttPub(roomBase(), { type:'closed', from:myId });
+      mqttPub(stateTopic(), { v:1, id:NET.roomId, hostId:myId, closed:true, ts:Date.now() }, { retain:true });
+      if (client && mqttUp) { try { client.unsubscribe(roomBase()); } catch(e){} }
+    } else {
+      mqttPub(roomBase(), { type:'bye', from:myId });
+      if (!silent && client && mqttUp) { try { client.unsubscribe(roomBase()); client.unsubscribe(stateTopic()); client.unsubscribe(roomBase() + '/v/+'); } catch(e){} }
+    }
+  }
+  if (myRoom && !silent) myRoom = null;
+  myRoom = null;
+  NET = null; M = null; V = null;
+  myPickThisBall = null; theirPickThisBall = null;
+  if (!silent) { $('pad').hidden = true; }
+}
+function leaveRoom(){
+  sayOx('leftRoom');
+  leaveSession(false);
+  showScreen('sRooms');
+  startRoomList();
+}
+
+// ===== message routing =====
+function netMsg(msg){
+  if (!NET) return;
+  if (NET.isHost) {
+    if (msg.type === 'join') hostOnJoin(msg);
+    else if (msg.type === 'ping') touchMember(msg.from);
+    else if (msg.type === 'pick') { touchMember(msg.from); hostOnPick(msg.from, msg.n); }
+    else if (msg.type === 'want') { touchMember(msg.from); hostOnWant(msg.from); }
+    else if (msg.type === 'again') { touchMember(msg.from); hostStartMatch(true); }
+    else if (msg.type === 'bye') hostOnLeave(msg.from);
+    return;
+  }
+  if (msg.type === 'closed') { sayOx('roomClosed'); leaveSession(true); showScreen('sRooms'); startRoomList(); }
+  else if (msg.type === 'start') onStart(msg);
+  else if (msg.type === 'ball') onBall(msg);
+  else if (msg.type === 'talk') onTalkState(msg);
+}
+function hostOnWant(id){
+  if (!NET || !NET.isHost) return;
+  for (var i=NET.audience.length-1;i>=0;i--) {
+    if (NET.audience[i].id === id) { NET.waiting.push(NET.audience.splice(i, 1)[0]); publishState(); return; }
+  }
+}
+
+// ===== match over the network =====
+function hostStartMatch(restart){
+  if (!NET || !NET.isHost) return;
+  if (NET.players.length < 2) { sayOx('needTwo'); return; }
+  if (NET.phase === 'match' && !restart) return;
+  S.settings = NET.settings;
+  applyRules();
+  M = newMatch(NET.players[0].team, NET.players[1].team);
+  M.phase = 'batting'; M.batSide = 'a'; M.innNo = 1;
+  myPickThisBall = null; theirPickThisBall = null;
+  NET.phase = 'match';
+  V = viewFromMatch(M);
+  publishState();
+  $('result').hidden = true; $('result').textContent = '';
+  $('again').hidden = true; $('cardBtn').hidden = true; $('cardBox').hidden = true;
+  showScreen('sMatch');
+  if ($('talk') && !VX.failed) $('talk').hidden = false;
+  render(); announceStart();
+  var b = document.querySelector('button.num'); if (b && S.mySide !== 'spec') b.focus();
+  startTurnTimer();
+  mqttPub(roomBase(), { type:'start', from:myId, settings:NET.settings, view:V });
+}
+function onStart(msg){
+  if (!NET) return;
+  NET.phase = 'match';
+  S.settings = msg.settings || NET.settings;
+  applyRules();
+  V = msg.view;
+  myPickThisBall = null; theirPickThisBall = null;
+  $('result').hidden = true; $('result').textContent = '';
+  $('again').hidden = true; $('cardBtn').hidden = true; $('cardBox').hidden = true;
+  showScreen('sMatch');
+  if ($('talk') && !VX.failed) $('talk').hidden = false;
+  render(); announceStart();
+  if (S.mySide === 'a' || S.mySide === 'b') startTurnTimer();
+}
+function hostOnPick(from, n){
+  if (!NET || !NET.isHost || !M) return;
+  n = Number(n);
+  if (!(n >= 1 && n <= 6)) return;
+  if (!NET.players[1] || from !== NET.players[1].id) return;
+  theirPickThisBall = n;
+  hostResolve();
+}
+function hostResolve(){
+  if (!NET || !NET.isHost || !M || M.phase !== 'batting') return;
+  if (myPickThisBall === null || theirPickThisBall === null) return;
+  var pickA = myPickThisBall, pickB = theirPickThisBall;
+  myPickThisBall = null; theirPickThisBall = null;
+  var ev = playBall(M, pickA, pickB);
+  if (ev.finished) endMatch(M);
+  V = viewFromMatch(M);
+  render(); announceBall(ev);
+  if (ev.finished) {
+    NET.phase = 'over';
+    $('again').hidden = false; $('cardBtn').hidden = false; renderCard(); $('again').focus();
+  } else if (ev.inningsEnd) {
+    $('cardBtn').hidden = false; renderCard();
+  }
+  mqttPub(roomBase(), { type:'ball', from:myId, ev:ev, v:V, finished:!!ev.finished });
+  if (ev.finished) publishState();
+  if (V.phase === 'batting') startTurnTimer(); else stopTurnTimer();
+}
+function onBall(msg){
+  if (!msg.v) return;
+  V = msg.v;
+  render();
+  if (S.mySide === 'spec') announceSpec(msg.ev);
+  else announceBall(msg.ev);
+  if (msg.finished) {
+    $('again').hidden = (S.mySide === 'spec'); $('cardBtn').hidden = false; renderCard();
+  } else if (msg.ev && msg.ev.inningsEnd) {
+    $('cardBtn').hidden = false; renderCard();
+  }
+  if (V.phase === 'batting' && (S.mySide === 'a' || S.mySide === 'b')) startTurnTimer();
+  else stopTurnTimer();
+}
+function netPick(n){
+  if (!NET || !V || V.phase !== 'batting') return;
+  stopTurnTimer();
+  if (S.mySide === 'spec') return;
+  if (NET.isHost) { myPickThisBall = n; hostResolve(); }
+  else { mqttPub(roomBase(), { type:'pick', from:myId, n:n }); say(OU.hi.waitPick, OU.rom.waitPick, OU.en.waitPick); }
+}
+
+// ===== spectator announcements / view =====
+function announceSpec(ev){
+  if (!ev) return;
+  var team = ev.batTeam;
+  var resHi = ev.wicket ? OX.hi.specOut : fmt(OX.hi.specRun, { n:nw(ev.runs, 'hi') });
+  var resRom = ev.wicket ? OX.rom.specOut : fmt(OX.rom.specRun, { n:nw(ev.runs, 'rom') });
+  var resEn = ev.wicket ? OX.en.specOut : fmt(OX.en.specRun, { n:nw(ev.runs, 'en') });
+  var hi = fmt(OX.hi.specBall, { team:tn(team, 'hi'), pick:nw(ev.batterPick, 'hi'), bowl:nw(ev.bowlPick, 'hi'),
+      res:resHi, runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls });
+  var rom = fmt(OX.rom.specBall, { team:tn(team, 'en'), pick:nw(ev.batterPick, 'rom'), bowl:nw(ev.bowlPick, 'rom'),
+      res:resRom, runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls });
+  var en = fmt(OX.en.specBall, { team:tn(team, 'en'), pick:ev.batterPick, bowl:ev.bowlPick,
+      res:resEn, runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls });
+  if (ev.inningsEnd && !ev.finished) {
+    hi += ' ' + fmt(TP.hi.inningsEnd, { bat:tn(ev.batTeam,'hi'), runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls, chase:'—', target:(V && V.target) || 0, bowlNow:'—' });
+    rom += ' ' + fmt(TP.rom.inningsEnd, { bat:tn(ev.batTeam,'en'), runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls, chase:'—', target:(V && V.target) || 0, bowlNow:'—' });
+    en += ' ' + fmt(TP.en.inningsEnd, { bat:tn(ev.batTeam,'en'), runs:ev.innRuns, w:ev.innWickets, b:ev.innBalls, chase:'—', target:(V && V.target) || 0, bowlNow:'—' });
+  }
+  if (ev.finished && V) {
+    var winner = (V.result === 'chase') ? otherSide(V.firstSide) : V.firstSide;
+    var wIdx = (winner === 'a') ? V.aTeam : V.bTeam;
+    var line = (V.result === 'tie') ? { hi:OX.hi.specTie, rom:OX.rom.specTie, en:OX.en.specTie }
+                                    : { hi:fmt(OX.hi.specWin, { team:tn(wIdx,'hi') }), rom:fmt(OX.rom.specWin, { team:tn(wIdx,'en') }), en:fmt(OX.en.specWin, { team:tn(wIdx,'en') }) };
+    hi += ' ' + line.hi; rom += ' ' + line.rom; en += ' ' + line.en;
+    $('result').textContent = (S.lang === 'en') ? en : hi;
+    $('result').hidden = false;
+  }
+  var kind = 'run1';
+  if (ev.wicket) kind = 'wicket';
+  else if (ev.runs === 6) kind = 'six';
+  else if (ev.runs === 4) kind = 'four';
+  else if (ev.runs === 2) kind = 'run2';
+  else if (ev.runs === 3) kind = 'run3';
+  else if (ev.runs === 5) kind = 'run5';
+  if (ev.finished) kind = 'pop';
+  say(hi, rom, en, kind);
+}
+function renderSpec(){
+  if (!V) return;
+  var L = STR[S.lang];
+  var a = sideStats('a'), b = sideStats('b');
+  $('whoLabel').textContent = 'दर्शक';
+  $('phase').textContent = (V.phase === 'batting') ? tn(teamOf(V.batSide), S.lang) : L.over;
+  $('yourScoreLabel').textContent = tn(V.aTeam, S.lang);
+  $('yourBallsLabel').textContent = L.ballsWord;
+  $('cpuScoreLabel').textContent = tn(V.bTeam, S.lang);
+  $('needLabel').textContent = L.need;
+  $('strikerLabel').textContent = L.striker;
+  $('userScore').textContent = a.r + ' / ' + a.w;
+  $('userBalls').textContent = a.b + ' / ' + RULES.maxBalls;
+  $('cpuScore').textContent = b.r + ' / ' + b.w;
+  $('needRow').hidden = (V.need === null || V.need === undefined);
+  if (V.need !== null && V.need !== undefined) $('needRuns').textContent = V.need + ' ' + L.runsWord;
+  $('striker').textContent = (V.phase === 'batting') ? pn(teamOf(V.batSide), V.striker, S.lang) : '-';
+  $('pad').hidden = true;
+}
+
+// ===== voice: PCM chunks over MQTT (no WebRTC) =====
+var VX = { ctx:null, stream:null, proc:null, src:null, mute:null, talking:false,
+           playAt:0, ready:false, failed:false, lastWho:0, checkUntil:0, checkBuf:null };
+var TALK_TIMEOUT = 30000, talkTimer = null;
+
+function voicePrepare(){
+  if (VX.ready || VX.failed) return;
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { VX.failed = true; voiceUnavailable(); return; }
+}
+function voiceUnavailable(){
+  VX.failed = true;
+  if ($('talk')) $('talk').hidden = true;
+  if ($('lobbyMic')) $('lobbyMic').hidden = true;
+  sayOx('micFail');
+}
+function vctx(){
+  if (!VX.ctx) {
+    try { VX.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){ VX.ctx = null; }
+  }
+  if (VX.ctx && VX.ctx.state === 'suspended') { try { VX.ctx.resume(); } catch(e){} }
+  return VX.ctx;
+}
+function askMic(cb){
+  if (VX.stream) { cb(true); return; }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { voiceUnavailable(); cb(false); return; }
+  sayOx('micAsk');
+  navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:true, noiseSuppression:true, autoGainControl:true, channelCount:1 } })
+    .then(function(st){ VX.stream = st; VX.ready = true; cb(true); })
+    .catch(function(){ voiceUnavailable(); cb(false); });
+}
+function toggleTalk(){
+  if (VX.talking) { stopTalk(); return; }
+  askMic(function(ok){
+    if (!ok) return;
+    startTalk();
+  });
+}
+function startTalk(){
+  var c = vctx();
+  if (!c) { voiceUnavailable(); return; }
+  if (!VX.stream) { askMic(function(ok){ if (ok) startTalk(); }); return; }
+  try {
+    VX.src = c.createMediaStreamSource(VX.stream);
+    VX.proc = c.createScriptProcessor(2048, 1, 1);
+    VX.mute = c.createGain(); VX.mute.gain.value = 0;
+    VX.src.connect(VX.proc); VX.proc.connect(VX.mute); VX.mute.connect(c.destination);
+  } catch(e) { voiceUnavailable(); return; }
+  var ratio = c.sampleRate / 8000;
+  var acc = [], accLen = 0;
+  VX.proc.onaudioprocess = function(e){
+    if (!VX.talking) return;
+    if (window.speechSynthesis && window.speechSynthesis.speaking) return;
+    var inp = e.inputBuffer.getChannelData(0);
+    var outN = Math.floor(inp.length / ratio);
+    if (outN < 1) return;
+    var out = new Float32Array(outN);
+    for (var i=0;i<outN;i++) {
+      var s0 = Math.floor(i * ratio), s1 = Math.min(inp.length, Math.floor((i + 1) * ratio)), sum = 0, cnt = 0;
+      for (var j=s0;j<s1;j++) { sum += inp[j]; cnt++; }
+      out[i] = cnt ? sum / cnt : 0;
+    }
+    acc.push(out); accLen += outN;
+    if (accLen >= 1200) {
+      var pcm = new Int16Array(accLen), k = 0;
+      for (var a=0;a<acc.length;a++) {
+        var ch = acc[a];
+        for (var b=0;b<ch.length;b++) { var v = Math.max(-1, Math.min(1, ch[b])); pcm[k++] = v < 0 ? v * 0x8000 : v * 0x7FFF; }
+      }
+      acc = []; accLen = 0;
+      mqttBin(voiceTopicOf(null, myId), pcm.buffer);
+    }
+  };
+  VX.talking = true;
+  if ($('talk')) { $('talk').classList.add('on'); $('talk').setAttribute('aria-pressed', 'true'); }
+  sayOx('talkStart');
+  if (talkTimer) clearInterval(talkTimer);
+  talkTimer = setInterval(function(){
+    if (!VX.talking) return;
+    if (Date.now() - VX.lastWho > TALK_TIMEOUT) stopTalk();
+  }, 1000);
+  VX.lastWho = Date.now();
+}
+function stopTalk(){
+  VX.talking = false;
+  if (talkTimer) { clearInterval(talkTimer); talkTimer = null; }
+  try { if (VX.proc) { VX.proc.onaudioprocess = null; VX.proc.disconnect(); } } catch(e){}
+  try { if (VX.src) VX.src.disconnect(); } catch(e){}
+  try { if (VX.mute) VX.mute.disconnect(); } catch(e){}
+  VX.proc = null; VX.src = null; VX.mute = null;
+  if ($('talk')) { $('talk').classList.remove('on'); $('talk').setAttribute('aria-pressed', 'false'); }
+  sayOx('talkStop');
+}
+function stopVoice(){
+  if (VX.talking) stopTalk();
+  VX.playAt = 0;
+  if (VX.stream) { try { VX.stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} }
+  VX.stream = null; VX.ready = false;
+  if ($('talk')) { $('talk').hidden = true; $('talk').classList.remove('on'); }
+  if ($('voiceWho')) $('voiceWho').textContent = '';
+}
+function onVoiceMsg(topic, payload){
+  if (!NET) return;
+  var from = topic.split('/').pop();
+  if (from === myId) return;
+  if (VX.talking) return;               // ek waqt par ek hi bole
+  var c = vctx();
+  if (!c) return;
+  var bytes = payload;
+  var ab = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
+  var i16 = new Int16Array(ab);
+  if (!i16.length) return;
+  var f = new Float32Array(i16.length);
+  for (var i=0;i<i16.length;i++) f[i] = i16[i] / 32768;
+  var buf = c.createBuffer(1, f.length, 8000);
+  buf.getChannelData(0).set(f);
+  var s = c.createBufferSource(); s.buffer = buf; s.connect(c.destination);
+  var now = c.currentTime;
+  if (VX.playAt < now + 0.02 || VX.playAt > now + 1.5) VX.playAt = now + 0.10;
+  s.start(VX.playAt);
+  VX.playAt += buf.duration;
+  var m = findMember(from);
+  var nm = m ? m.name : 'खिलाड़ी';
+  if ($('voiceWho')) $('voiceWho').textContent = fmt(OX[S.lang].someoneTalking, { name:nm });
+}
+function onTalkState(){ /* reserved */ }
+function micCheck(){
+  askMic(function(ok){
+    if (!ok) return;
+    var c = vctx();
+    if (!c) return;
+    sayOx('micCheck');
+    var src = c.createMediaStreamSource(VX.stream);
+    var an = c.createAnalyser(); an.fftSize = 1024;
+    src.connect(an);
+    var data = new Uint8Array(an.frequencyBinCount);
+    var peak = 0, t0 = Date.now();
+    var iv = setInterval(function(){
+      an.getByteFrequencyData(data);
+      for (var i=0;i<data.length;i++) if (data[i] > peak) peak = data[i];
+      if (Date.now() - t0 > 3000) {
+        clearInterval(iv);
+        try { src.disconnect(); } catch(e){}
+        if (peak > 12) sayOx('micChecked');
+        else voiceUnavailable();
+      }
+    }, 120);
+  });
+}
+
+// ===== room list =====
+function startRoomList(){
+  mqttConnect(function(){
+    client.subscribe(TOPIC_ROOMS, { qos:0 });
+    if (!roomTimer) roomTimer = setInterval(pruneRooms, 4000);
+    setListStatus(OU[S.lang].looking);
+    pruneRooms();
+  });
+}
+function stopRoomList(){ if (roomTimer) { clearInterval(roomTimer); roomTimer = null; } }
+function pruneRooms(){
+  var now = Date.now(), changed = false;
+  Object.keys(rooms).forEach(function(k){
+    if (now - rooms[k].ts > 120000) { delete rooms[k]; changed = true; }
+  });
+  if (changed || !Object.keys(rooms).length) renderRooms();
+}
+function renderRooms(){
+  var list = $('roomList'); if (!list) return;
+  var L = OU[S.lang], arr = Object.keys(rooms).map(function(k){ return rooms[k]; });
+  arr.sort(function(a,b){ return b.ts - a.ts; });
+  var key = arr.map(function(r){ return r.id; }).join(',');
+  list.innerHTML = '';
+  if (!arr.length) {
+    var d = document.createElement('div'); d.className = 'dim'; d.style.fontSize = '17px';
+    d.textContent = L.noRooms; list.appendChild(d);
+  }
+  arr.forEach(function(r){
+    var hostTeam = TEAMS[r.team] ? tn(r.team, S.lang) : '?';
+    var btn = document.createElement('button');
+    btn.className = 'card'; btn.type = 'button';
+    var when = new Date(r.ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+    var line = fmt(L.roomMeta, { inn:r.innings, ov:r.overs, wk:r.wickets, tm:r.timer });
+    btn.innerHTML = '<span class="av"></span><span class="txt"><b></b><span></span><span></span></span>';
+    btn.querySelector('.av').textContent = String(r.host || 'H').charAt(0).toUpperCase();
+    btn.querySelector('b').textContent = r.host;
+    var spans = btn.querySelectorAll('.txt span');
+    spans[0].textContent = hostTeam + ' — ' + line;
+    spans[1].textContent = fmt(L.roomJoins, { n:(r.joiners || 1), t:when });
+    btn.setAttribute('aria-label', fmt(L.roomAria, { name:r.host, team1:hostTeam, inn:r.innings, ov:r.overs, wk:r.wickets, tm:r.timer, n:(r.joiners||1), t:when }));
+    btn.addEventListener('click', function(){ joinRoomById(r.id); });
+    list.appendChild(btn);
+  });
+  if (arr.length) setListStatus(fmt(L.roomsCount, { n:arr.length }));
+  if (lastRoomsKey && key !== lastRoomsKey) {
+    var fresh = arr.filter(function(r){ return lastRoomsKey.indexOf(r.id) < 0; });
+    if (fresh.length) {
+      var f = fresh[0];
+      say(fmt(OU.hi.newRoom, { name:f.host, team1:tn(f.team,'hi'), team2:tn(S.myTeam,'hi') }),
+          fmt(OU.rom.newRoom, { name:f.host, team1:tn(f.team,'en'), team2:tn(S.myTeam,'en') }),
+          fmt(OU.en.newRoom, { name:f.host, team1:tn(f.team,'en'), team2:tn(S.myTeam,'en') }));
+    }
+  }
+  lastRoomsKey = key;
+}
+
+// ===== turn timer =====
+var turnTimer = null, turnLeft = 0;
+function startTurnTimer(){
+  stopTurnTimer();
+  if (!S.settings || !S.settings.timer) { $('timerRow').hidden = true; return; }
+  if (S.mode !== 'practice' && S.mySide === 'spec') { $('timerRow').hidden = true; return; }
+  turnLeft = S.settings.timer;
+  $('timerRow').hidden = false;
+  $('timerVal').textContent = turnLeft + 's';
+  turnTimer = setInterval(function(){
+    turnLeft--;
+    $('timerVal').textContent = (turnLeft > 0 ? turnLeft : 0) + 's';
+    if (turnLeft <= 0) {
+      stopTurnTimer();
+      say(OU.hi.timeUp, OU.rom.timeUp, OU.en.timeUp);
+      onPick(1 + Math.floor(Math.random() * 6));
+    }
+  }, 1000);
+}
+function stopTurnTimer(){
+  if (turnTimer) { clearInterval(turnTimer); turnTimer = null; }
+  if ($('timerRow')) $('timerRow').hidden = true;
+}
+
+// ===== practice =====
+function startPractice(){
+  S.mode = 'practice'; S.mySide = 'a'; S.isHost = true; S.myRole = 'player';
+  applyRules();
+  M = newMatch(S.myTeam, S.cpuTeam);
+  M.phase = 'batting'; M.batSide = 'a'; M.innNo = 1;
+  V = viewFromMatch(M);
+  $('result').hidden = true; $('result').textContent = '';
+  $('again').hidden = true; $('cardBtn').hidden = true; $('cardBox').hidden = true;
+  if ($('talk')) $('talk').hidden = true;
+  showScreen('sMatch');
+  render(); announceStart();
+  var b = document.querySelector('button.num'); if (b) b.focus();
+  startTurnTimer();
+}
+function onPick(n){
+  if (!V || V.phase !== 'batting') return;
+  if (S.mode === 'practice') {
+    stopTurnTimer();
+    var cpu = 1 + Math.floor(Math.random() * 6);
+    var pickA = (M.batSide === 'a') ? n : cpu;
+    var pickB = (M.batSide === 'a') ? cpu : n;
+    afterBall(playBall(M, pickA, pickB));
+    if (V.phase === 'batting') startTurnTimer();
+  } else {
+    netPick(n);
+  }
+}
+
+// ===== wiring =====
+function saveProfile(){ try { localStorage.setItem('hc_name', S.name || ''); localStorage.setItem('hc_level', String(S.level)); } catch(e){} }
+function loadProfile(){
+  try {
+    S.name = localStorage.getItem('hc_name') || '';
+    S.level = Number(localStorage.getItem('hc_level') || 1) || 1;
+  } catch(e){ S.name = ''; S.level = 1; }
+  try {
+    var q = new URLSearchParams(location.search);
+    var nm = q.get('name');
+    if (nm) S.name = nm.slice(0, 14);
+    var lg = q.get('lang');
+    if (lg && STR[lg]) S.lang = lg;
+  } catch(e){}
+}
+
+$('back').addEventListener('click', function(){
+  var cur = NAV[NAV.length-1];
+  if (NET && cur === 'sLobby') { leaveRoom(); return; }
+  goBack();
+});
+$('sound').addEventListener('click', function(){
+  soundOn = !soundOn;
+  if (soundOn) sfx('pop');
+  applyLang();
+  say(soundOn ? 'आवाज़ चालू।' : 'आवाज़ बंद।', soundOn ? 'Sound on.' : 'Sound off.', soundOn ? 'Sound on.' : 'Sound off.');
+});
+$('nameGo').addEventListener('click', function(){
+  var v = ($('nameInput').value || '').trim();
+  S.name = v || OU[S.lang].defaultName;
+  saveProfile();
+  applyLang();
+  showScreen('sHome');
+  say('नमस्ते ' + S.name + '। क्या खेलना है?', 'Namaste ' + S.name + '. Kya khelna hai?', 'Hello ' + S.name + '. What do you want to play?');
+});
+$('whoami').addEventListener('click', function(){
+  $('nameInput').value = S.name || '';
+  showScreen('sName');
+  $('nameInput').focus();
+});
+$('btnPractice').addEventListener('click', function(){
+  S.mode = 'practice'; $('cpuWrap').hidden = false;
+  showScreen('sTeam');
+  $('go').textContent = STR[S.lang].go;
+  say(OU.hi.practice, OU.rom.practice, OU.en.practice);
+});
+$('btnOnline').addEventListener('click', function(){
+  S.mode = 'online'; $('cpuWrap').hidden = true;
+  showScreen('sRooms'); startRoomList();
+  say(OU.hi.rooms, OU.rom.rooms, OU.en.rooms);
+});
+$('btnTeam').addEventListener('click', function(){
+  S.mode = 'online'; $('cpuWrap').hidden = true;
+  showScreen('sRooms'); startRoomList();
+  say(OU.hi.rooms, OU.rom.rooms, OU.en.rooms);
+});
+$('newRoomBtn').addEventListener('click', function(){
+  $('myname').value = S.name || '';
+  showScreen('sSettings');
+  $('hSettings').focus();
+});
+$('createRoom').addEventListener('click', createRoom);
+$('joinRoom').addEventListener('click', joinRoomCode);
+$('go').addEventListener('click', function(){
+  if (S.cpuTeam === -1) S.cpuTeam = Math.floor(Math.random() * TEAMS.length);
+  if (S.cpuTeam === S.myTeam) S.cpuTeam = (S.cpuTeam + 1) % TEAMS.length;
+  S.settings = S.settings || { innings:2, overs:2, wickets:11, timer:20 };
+  startPractice();
+});
+$('pad').addEventListener('click', function(e){
+  var b = e.target.closest('button.num'); if (b) onPick(Number(b.getAttribute('data-n')));
+});
+$('repeat').addEventListener('click', function(){ if (lastLine) say(lastLine.hi, lastLine.rom, lastLine.en); });
+$('cardBtn').addEventListener('click', readCard);
+$('voice').addEventListener('click', function(){
+  S.voiceOn = !S.voiceOn;
+  if (!S.voiceOn && 'speechSynthesis' in window) { try { window.speechSynthesis.cancel(); } catch(e){} }
+  $('voice').textContent = S.voiceOn ? STR[S.lang].voiceOn : STR[S.lang].voiceOff;
+  $('voice').setAttribute('aria-pressed', S.voiceOn ? 'false' : 'true');
+  applyLiveMode();
+  if (S.voiceOn && lastLine) say(lastLine.hi, lastLine.rom, lastLine.en);
+});
+$('talk').addEventListener('click', function(){ toggleTalk(); });
+document.addEventListener('click', function(){ try { ac(); vctx(); } catch(e){} }, true);
+$('again').addEventListener('click', function(){
+  if (S.mode === 'online' && NET) {
+    if (NET.isHost) hostStartMatch(true);
+    else { mqttPub(roomBase(), { type:'again', from:myId }); sayOx('againAsk'); $('again').hidden = true; }
+  } else startPractice();
+});
+$('lobbyStart').addEventListener('click', function(){ hostStartMatch(false); });
+$('lobbyWant').addEventListener('click', function(){
+  if (!NET) return;
+  if (NET.isHost) return;
+  mqttPub(roomBase(), { type:'want', from:myId });
+  sayOx('inWaiting');
+});
+$('lobbyMic').addEventListener('click', function(){ micCheck(); });
+$('lobbyLeave').addEventListener('click', function(){ leaveRoom(); });
+$('hostTeam').addEventListener('change', function(){
+  if (!NET || !NET.isHost || !NET.players[0]) return;
+  S.myTeam = Number($('hostTeam').value);
+  NET.players[0].team = S.myTeam;
+  publishState();
+  say('टीम: ' + tn(S.myTeam, 'hi'), 'Team: ' + tn(S.myTeam, 'en'), 'Team: ' + tn(S.myTeam, 'en'));
+});
+$('tabFree').addEventListener('click', function(){ $('tabFree').classList.add('on'); $('tabLive').classList.remove('on'); renderRooms(); });
+$('tabLive').addEventListener('click', function(){ $('tabLive').classList.add('on'); $('tabFree').classList.remove('on'); renderRooms(); });
+
+if (false && 'serviceWorker' in navigator) {
+  window.addEventListener('load', function(){
+    navigator.serviceWorker.register('./sw.js').then(function(reg){
+      reg.addEventListener('updatefound', function(){
+        var nw = reg.installing;
+        if (!nw) return;
+        nw.addEventListener('statechange', function(){
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) $('updateBar').hidden = false;
+        });
+      });
+    }).catch(function(){});
+  });
+  $('updateBtn').addEventListener('click', function(){ location.reload(); });
+}
+
+// ===== debug / test hook =====
+window.HC = {
+  dump: function(){
+    return {
+      me: myId, name: S.name, role: S.myRole, side: S.mySide,
+      screen: (NAV[NAV.length - 1] || ''), room: (NET ? NET.roomId : null),
+      isHost: !!(NET && NET.isHost), mqtt: mqttUp, phase: (NET ? NET.phase : null),
+      players: (NET ? NET.players.map(function(p){ return p.name + '/' + p.team + '/' + p.side; }) : []),
+      audience: (NET ? NET.audience.map(function(p){ return p.name; }) : []),
+      waiting: (NET ? NET.waiting.map(function(p){ return p.name; }) : []),
+      score: V ? { aRuns:V.aRuns, bRuns:V.bRuns, innNo:V.innNo, batSide:V.batSide, runs:V.batRuns, wk:V.batWickets, balls:V.batBalls, phase:V.phase } : null,
+      status: ($('status') ? $('status').textContent : ''),
+      lobby: ($('lobbyStatus') ? $('lobbyStatus').textContent : ''),
+      audCount: ($('audCount') ? $('audCount').textContent : ''),
+      waitCount: ($('waitCount') ? $('waitCount').textContent : ''),
+      spoken: (window.HC_SPOKEN || []).slice(-5),
+      talking: VX.talking, voiceFailed: VX.failed
+    };
+  },
+  pick: function(n){ onPick(n); },
+  start: function(){ hostStartMatch(false); },
+  create: createRoom, join: function(id){ joinRoomById(id); }, leave: leaveRoom,
+  talk: toggleTalk, micCheck: micCheck, net: function(){ return NET; }
+};
+
+// ===== boot =====
+loadProfile();
+applyLang();
+applyLiveMode();
+if (!S.name) { showScreen('sName'); }
+else { showScreen('sHome'); }
+
+</script>
+</body>
+</html>
